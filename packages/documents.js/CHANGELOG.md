@@ -1,3 +1,9 @@
+## [14.12.4](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.3...documents.js%4014.12.4) (2026-11-29)
+
+### Bug Fixes
+
+* **documents.js:** measure a turned run by its turned box when finding column gutters ([1329040](https://github.com/ExaDev/documents.js/commit/1329040553c0dc3782febac104d183233f5e58e0)), references [#1849](https://github.com/ExaDev/documents.js/issues/1849)
+
 ## [14.12.3](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.2...documents.js%4014.12.3) (2026-11-28)
 
 ### Bug Fixes
