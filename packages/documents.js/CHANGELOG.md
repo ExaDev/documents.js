@@ -1,3 +1,9 @@
+## [14.12.5](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.4...documents.js%4014.12.5) (2026-11-29)
+
+### Bug Fixes
+
+* **documents.js:** judge a column holding prose and a figure region by region ([1c48194](https://github.com/ExaDev/documents.js/commit/1c4819480483cd803bdd2368f3c2aa1af7ec7aa8)), closes [#1849](https://github.com/ExaDev/documents.js/issues/1849)
+
 ## [14.12.4](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.3...documents.js%4014.12.4) (2026-11-29)
 
 ### Bug Fixes
