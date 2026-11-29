@@ -11,6 +11,7 @@ import { resolveStandardFont } from "pdf-codec/fonts";
 import { normalisedRotationDeg } from "pdf-codec/text-group";
 import {
   clusterIntoLines,
+  clusterIntoParagraphs,
   textItemVerticalExtent,
   type TextLine,
 } from "./reconstruct-lines";
@@ -104,6 +105,15 @@ function segment(items: readonly LayoutText[]): ReadingBand[] {
   if (split === undefined) {
     return [flowBand(lines)];
   }
+  if (split.crossing !== undefined) {
+    // A figure set across the gutter ends the column band where it starts and resumes it where it ends, as a full-width heading does; the figure's own lines are read as a band of their own between them.
+    const { startLine, endLine } = split.crossing;
+    return [
+      ...(startLine > 0 ? segment(itemsOf(lines.slice(0, startLine))) : []),
+      ...segment(itemsOf(lines.slice(startLine, endLine))),
+      ...(endLine < lines.length ? segment(itemsOf(lines.slice(endLine))) : []),
+    ];
+  }
   const before = lines.slice(0, split.startLine);
   const band = lines.slice(split.startLine, split.endLine);
   const after = lines.slice(split.endLine);
@@ -187,6 +197,8 @@ interface GutterRun extends FreeSpan {
 interface ColumnSplit extends GutterRun {
   readonly left: readonly LayoutText[];
   readonly right: readonly LayoutText[];
+  /** The page lines a figure set across the gutter takes, when one does: the band is read above and below them, and they are read as a band of their own. */
+  readonly crossing?: { readonly startLine: number; readonly endLine: number };
 }
 
 // Tries every gutter run, the one holding for the most lines first, then the widest, and takes the first whose two sides both read as running prose. Strips nest: the strip between two columns over their full height is narrower than the one over a few lines whose left-column ends fall short, and splitting at the shorter one first would cut the columns into bands at its ends, reading the left column's first paragraphs, then the right column's, then the rest of each.
@@ -220,8 +232,145 @@ function findColumnSplit(lines: readonly TextLine[]): ColumnSplit | undefined {
     ) {
       return { ...run, left, right };
     }
+    const mixed = mixedColumnSplit(lines, left, right, gutterWidthPt);
+    if (mixed !== undefined) {
+      return { ...run, left, right, ...mixed };
+    }
   }
   return undefined;
+}
+
+// --- A column holding prose and a figure (ExaDev/documents.js#1849) ---
+//
+// A column of prose with a chart or diagram set inside it is, taken whole, neither running prose (the figure's labels are short lines that do not wrap) nor a sidebar (most of its lines are prose set on the baselines of the column beside it), so neither test above lets its gutter split, and the figure's labels and the column's prose are both read row by row into the column beside them. Judged region by region, its two kinds of text are each what the whole-side tests look for: its paragraphs of running prose are prose, and a figure's labels, drawn to the figure's own scale, sit on a leading of their own, off the baselines of the prose beside them, as a sidebar's lines do. A table's label column fails the second test, since each label is set on the baseline of the row it labels, so a table keeps its rows read across.
+
+interface SideRegions {
+  /** The lines of the side's paragraphs that read as running prose. */
+  readonly proseLines: readonly TextLine[];
+  /** Each run of the side's other paragraphs, consecutive in the side's reading order: a figure's labels, a caption, a sidebar passage. */
+  readonly figures: readonly (readonly TextLine[])[];
+}
+
+// Divides one side of a candidate gutter into its paragraphs of running prose and the runs of other paragraphs between them. A paragraph short of MIN_COLUMN_LINES cannot show that its lines wrap, so it is never prose here, however it reads: a short paragraph of prose is judged with the figure it sits next to, or on its own, which keeps the page's full-width lines whenever it is set on the prose's baselines.
+function sideRegions(
+  side: readonly LayoutText[],
+  gutterWidthPt: number,
+): SideRegions {
+  const proseLines: TextLine[] = [];
+  const figures: TextLine[][] = [];
+  let figure: TextLine[] = [];
+  for (const paragraph of clusterIntoParagraphs(clusterIntoLines(side))) {
+    if (isRunningProse(itemsOf(paragraph.lines), gutterWidthPt)) {
+      proseLines.push(...paragraph.lines);
+      if (figure.length > 0) {
+        figures.push(figure);
+        figure = [];
+      }
+    } else {
+      figure.push(...paragraph.lines);
+    }
+  }
+  if (figure.length > 0) {
+    figures.push(figure);
+  }
+  return { proseLines, figures };
+}
+
+// Whether a run of a side's non-prose lines is set on a leading of its own against the prose beside it: more than half of its lines sit on no baseline of that prose, the test isSidebarBeside makes of a whole side.
+function setOffBaselinesOf(
+  figure: readonly TextLine[],
+  proseLines: readonly TextLine[],
+): boolean {
+  const offRow = figure.filter(
+    (line) =>
+      !proseLines.some((proseLine) =>
+        setOnOneBaseline(line.items[0]!, proseLine.items[0]!),
+      ),
+  );
+  return offRow.length * 2 > figure.length;
+}
+
+// The split a gutter makes between two sides judged region by region: at least one side holds a paragraph of running prose, and every figure on each side is set off the baselines of the other side's prose, so a side may be a column of prose with figures in it, or (beside one) figures alone, as a margin's tab or note is. Where figures on the two sides overlap in height with no prose of either side beside them, they are one figure set across the gutter: the split then names the page lines it takes, so the column band ends at its top and resumes below it. A crossing figure taking every one of `lines` leaves no band to split, so the gutter does not split there.
+function mixedColumnSplit(
+  lines: readonly TextLine[],
+  left: readonly LayoutText[],
+  right: readonly LayoutText[],
+  gutterWidthPt: number,
+): Pick<ColumnSplit, "crossing"> | undefined {
+  const sides = [
+    sideRegions(left, gutterWidthPt),
+    sideRegions(right, gutterWidthPt),
+  ] as const;
+  if (
+    sides.every((side) => side.proseLines.length === 0) ||
+    sides.every((side) => side.figures.length === 0)
+  ) {
+    return undefined;
+  }
+  const [leftSide, rightSide] = sides;
+  if (
+    !leftSide.figures.every((figure) =>
+      setOffBaselinesOf(figure, rightSide.proseLines),
+    ) ||
+    !rightSide.figures.every((figure) =>
+      setOffBaselinesOf(figure, leftSide.proseLines),
+    )
+  ) {
+    return undefined;
+  }
+  const crossing = crossingFigureSpan(leftSide, rightSide);
+  if (crossing === undefined) {
+    return {};
+  }
+  const startLine = lines.findIndex((line) => line.baselineY <= crossing.topPt);
+  const endLine = lines.findLastIndex(
+    (line) => line.baselineY >= crossing.bottomPt,
+  );
+  if (startLine <= 0 && endLine >= lines.length - 1) {
+    return undefined;
+  }
+  return { crossing: { startLine, endLine: endLine + 1 } };
+}
+
+// The height that figures on opposite sides take together when they overlap in height and no prose of either side lies anywhere within the height the two cover: the span one figure set across the gutter covers. A figure with prose of the other side's column beside any part of it is two things set side by side (a chart in one column beside text and equations in the other, a margin note beside the body), however their heights overlap. Undefined when no such pair exists.
+function crossingFigureSpan(
+  left: SideRegions,
+  right: SideRegions,
+): { readonly topPt: number; readonly bottomPt: number } | undefined {
+  const extent = (
+    figure: readonly TextLine[],
+  ): { topPt: number; bottomPt: number } => ({
+    topPt: figure[0]!.baselineY,
+    bottomPt: figure.at(-1)!.baselineY,
+  });
+  const proseBaselines = [...left.proseLines, ...right.proseLines].map(
+    (line) => line.baselineY,
+  );
+  let span: { topPt: number; bottomPt: number } | undefined;
+  for (const leftFigure of left.figures.map(extent)) {
+    for (const rightFigure of right.figures.map(extent)) {
+      const overlaps =
+        Math.max(leftFigure.bottomPt, rightFigure.bottomPt) <=
+        Math.min(leftFigure.topPt, rightFigure.topPt);
+      const topPt = Math.max(leftFigure.topPt, rightFigure.topPt);
+      const bottomPt = Math.min(leftFigure.bottomPt, rightFigure.bottomPt);
+      if (
+        overlaps &&
+        !proseBaselines.some(
+          (baselineY) => baselineY <= topPt && baselineY >= bottomPt,
+        )
+      ) {
+        span = {
+          topPt: Math.max(span?.topPt ?? Number.NEGATIVE_INFINITY, topPt),
+          bottomPt: Math.min(
+            span?.bottomPt ?? Number.POSITIVE_INFINITY,
+            bottomPt,
+          ),
+        };
+      }
+    }
+  }
+  return span;
 }
 
 // Whether `side`, text beside a column of running prose that is not itself prose, is a sidebar set on its own leading (a list of names, a margin note) rather than the first column of a table. A table's cells are set row by row, so each line of a column of labels sits on the baseline of the row it labels; a sidebar is set as a flow of its own, on its own line spacing, so its lines fall wherever that spacing puts them against the prose's lines, beside one line, between two, off every one. A majority of `side`'s lines sitting on no baseline of the prose is that second shape. The ambiguity this leaves is a table whose label cells are centred against multi-line descriptions with no rule drawn round them: the geometry of such a table is the geometry of a sidebar, and it reads column by column.

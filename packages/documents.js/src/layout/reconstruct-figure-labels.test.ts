@@ -1,200 +1,272 @@
 import { describe, expect, it } from "vitest";
-import type { ContentParagraph } from "document-schema.js";
 import {
-  LAYOUT_FORMAT_VERSION,
-  readPdf,
-  writePdf,
-  type LayoutDocument,
-  type LayoutText,
-} from "pdf-codec";
-import { afmWidthOfCode } from "pdf-codec/afm-widths";
-import { reconstructWordprocessing } from "./reconstruct";
+  CHART_ROWS,
+  LEFT_COLUMN_X,
+  LEFT_PARAGRAPHS,
+  RIGHT_COLUMN_X,
+  RIGHT_PARAGRAPHS,
+  chartLabels,
+  paragraphTexts,
+  rowBaseline,
+  run,
+  setColumn,
+  sortedCharacters,
+  sortedWords,
+  PROSE_PT,
+} from "./figure-label-fixtures";
 
-// A chart's text labels set in the left column of a two-column page, beside a column of running prose (ExaDev/documents.js#1849). The chart's vertical axis ticks, series labels and horizontal axis ticks sit on baselines the prose beside it also uses, and its vertical axis title is turned a quarter turn, as charts set it. Written to a real PDF and read back, so every run carries the advance and rotation pdf-codec reports for it.
+// A chart's text labels set in the left column of a two-column page, beside a column of running prose (ExaDev/documents.js#1849). The chart's vertical axis ticks, series labels and horizontal axis ticks sit on baselines the prose beside them also uses, and its vertical axis title is turned a quarter turn, as charts set it.
 
-const PROSE_PT = 10;
-const PROSE_LEADING_PT = 12;
-const LABEL_PT = 8;
-const PROSE_X = 310;
-const PROSE_WIDTH = 230;
-const PROSE_TOP = 700;
+// The vertical axis of a chart set in the left column, and the spacing of its horizontal-axis ticks, which keep its widest label short of the right column.
+const LEFT_CHART_AXIS_X = 90;
+const LEFT_CHART_TICK_STEP_PT = 36;
 
-// Helvetica's AFM widths are stated in thousandths of an em.
-const AFM_UNITS_PER_EM = 1000;
-
-function advancePt(value: string, sizePt: number): number {
-  let units = 0;
-  for (const char of value) {
-    const width = afmWidthOfCode("Helvetica", char.charCodeAt(0));
-    if (width === undefined) {
-      throw new Error(`Helvetica has no width for ${char}`);
-    }
-    units += width;
-  }
-  return (units / AFM_UNITS_PER_EM) * sizePt;
-}
-
-function run(
-  text: string,
-  xPt: number,
-  yPt: number,
-  sizePt: number,
-  rotationDeg?: number,
-): LayoutText {
-  return {
-    kind: "text",
-    text,
-    xPt,
-    yPt,
-    sizePt,
-    font: { family: "Helvetica", weight: "normal", style: "normal" },
-    color: { r: 0, g: 0, b: 0 },
-    ...(rotationDeg === undefined ? {} : { rotationDeg }),
-  };
-}
-
-const PARAGRAPHS = [
-  "Digital and numerical distance relays tend to have more consistent operating times. They are usually slightly slower than some of the older relay designs when operating under the best conditions, but their maximum operating times are also less under adverse waveform conditions or for boundary fault conditions.",
-  "The relay's characteristic is set from the impedance of the protected line, so a fault near the end of its reach takes longer to clear than one close to the relaying point, and the time grows sharply as the fault approaches the reach point.",
-  "A relay applied to a short line sees a small impedance for every fault on it, so its reach setting is small too, and errors in the measured voltage and current make up a larger share of what it measures.",
-];
-
-// The baseline of the prose column's `row`th line position, counted from its first.
-function rowBaseline(row: number): number {
-  return PROSE_TOP - row * PROSE_LEADING_PT;
-}
-
-// How far below the prose's line positions the chart's upright labels sit. A chart is drawn to its own scale, not the text's leading, so its labels fall a few points off the prose's baselines: close enough (within half the labels' em) for clusterIntoLines to give each label and the prose line beside it one line, which is the interleave, and far enough (more than a tenth of an em) that the labels are not a table's row labels set on the prose's own baselines.
-const CHART_OFFSET_PT = 3;
-
-// The baseline a chart label set against the prose's `row`th line position takes.
-function labelBaseline(row: number): number {
-  return rowBaseline(row) - CHART_OFFSET_PT;
-}
-
-// Sets each paragraph ragged-right into the prose column, one run per line, with a blank line between paragraphs; returns the runs, how many line positions they fill, and each paragraph's text as the reader should rebuild it.
-function proseColumn(): {
-  runs: LayoutText[];
-  rows: number;
-  expected: string[];
+// Reads the page and splits its paragraphs into the prose the columns hold, in reading order, and everything else (the charts' labels), with the index each label paragraph sits at among all the page's paragraphs.
+function readPage(
+  items: Parameters<typeof paragraphTexts>[0],
+  prose: readonly string[],
+): {
+  prose: string[];
+  labels: string[];
+  labelIndexes: number[];
+  all: string[];
 } {
-  const runs: LayoutText[] = [];
-  const expected: string[] = [];
-  let yPt = PROSE_TOP;
-  for (const paragraph of PARAGRAPHS) {
-    const lines: string[] = [];
-    for (const word of paragraph.split(" ")) {
-      const current = lines.at(-1);
-      if (
-        current !== undefined &&
-        advancePt(`${current} ${word}`, PROSE_PT) <= PROSE_WIDTH
-      ) {
-        lines[lines.length - 1] = `${current} ${word}`;
-      } else {
-        lines.push(word);
-      }
-    }
-    for (const line of lines) {
-      runs.push(run(line, PROSE_X, yPt, PROSE_PT));
-      yPt -= PROSE_LEADING_PT;
-    }
-    expected.push(lines.join(" "));
-    yPt -= PROSE_LEADING_PT;
-  }
+  const all = paragraphTexts(items);
+  const labelIndexes = all.flatMap((text, index) =>
+    prose.includes(text) ? [] : [index],
+  );
   return {
-    runs,
-    rows: Math.round((PROSE_TOP - yPt) / PROSE_LEADING_PT),
-    expected,
-  };
-}
-
-const Y_TICKS = ["50", "40", "30", "20", "10", "0"];
-const X_TICKS = ["0", "20", "40", "60", "80", "100"];
-const Y_AXIS_X = 90;
-const X_TICK_STEP_PT = 36;
-const X_AXIS_TITLE = "Fault position (% of reach)";
-const Y_AXIS_TITLE = "Operation time (ms)";
-
-// The line position of the chart's lowest label, its horizontal axis title.
-const CHART_LAST_ROW = 9;
-
-// The chart's labels, each vertical-axis tick right-aligned against the axis on the line position of each of the prose's consecutive lines, the series labels on two more, the horizontal-axis ticks and title below them, and the vertical-axis title turned a quarter turn anticlockwise beside the ticks.
-function chartLabels(): LayoutText[] {
-  const tickBaseline = (index: number): number => labelBaseline(1 + index);
-  const labels = Y_TICKS.map((tick, index) =>
-    run(
-      tick,
-      Y_AXIS_X - 3 - advancePt(tick, LABEL_PT),
-      tickBaseline(index),
-      LABEL_PT,
-    ),
-  );
-  labels.push(run("Max", 200, tickBaseline(2), LABEL_PT));
-  labels.push(run("Min", 200, labelBaseline(5), LABEL_PT));
-  const xTickBaseline = labelBaseline(CHART_LAST_ROW - 2);
-  X_TICKS.forEach((tick, index) => {
-    labels.push(
-      run(
-        tick,
-        Y_AXIS_X + index * X_TICK_STEP_PT - advancePt(tick, LABEL_PT) / 2,
-        xTickBaseline,
-        LABEL_PT,
-      ),
-    );
-  });
-  labels.push(run(X_AXIS_TITLE, 120, labelBaseline(CHART_LAST_ROW), LABEL_PT));
-  labels.push(run(Y_AXIS_TITLE, 60, tickBaseline(4), LABEL_PT, 90));
-  return labels;
-}
-
-function paragraphTexts(layout: LayoutDocument): string[] {
-  // readPdf takes bytes on an ArrayBuffer of their own, which a copy always has.
-  const doc = reconstructWordprocessing(
-    readPdf(new Uint8Array(writePdf(layout))),
-  );
-  if (doc.kind !== "wordprocessing") {
-    throw new Error("expected a wordprocessing document");
-  }
-  return doc.sections.flatMap((section) =>
-    section.blocks
-      .filter((block): block is ContentParagraph => block.kind === "paragraph")
-      .map((paragraph) => paragraph.runs.map((r) => r.text).join("")),
-  );
-}
-
-function page(items: LayoutText[]): LayoutDocument {
-  return {
-    formatVersion: LAYOUT_FORMAT_VERSION,
-    metadata: {},
-    images: {},
-    pages: [{ widthPt: 595, heightPt: 842, items }],
+    prose: all.filter((text) => prose.includes(text)),
+    labels: labelIndexes.map((index) => all[index]!),
+    labelIndexes,
+    all,
   };
 }
 
 describe("reconstructWordprocessing: a chart's labels beside a prose column", () => {
-  const prose = proseColumn();
-  const labels = chartLabels();
+  const right = setColumn(RIGHT_PARAGRAPHS.slice(0, 3), RIGHT_COLUMN_X, 0);
+  const labels = chartLabels({
+    axisXPt: LEFT_CHART_AXIS_X,
+    firstRow: 0,
+    tickStepPt: LEFT_CHART_TICK_STEP_PT,
+  });
 
   it("sets the chart within the prose column's height", () => {
-    expect(prose.rows).toBeGreaterThan(CHART_LAST_ROW);
+    expect(right.nextRow).toBeGreaterThan(CHART_ROWS);
   });
 
   it("reads the prose beside a chart with a turned axis title as whole paragraphs", () => {
-    const texts = paragraphTexts(page([...labels, ...prose.runs]));
-    for (const expected of prose.expected) {
-      expect(texts).toContain(expected);
-    }
+    const page = readPage([...labels, ...right.runs], right.expected);
+    expect(page.prose).toEqual(right.expected);
   });
 
   it("keeps every chart label, turned title included, out of the prose and in the output", () => {
-    const texts = paragraphTexts(page([...labels, ...prose.runs]));
-    const labelTexts = texts.filter((text) => !prose.expected.includes(text));
-    expect(
-      labelTexts
-        .join(" ")
-        .split(/\s+/u)
-        .filter((word) => word.length > 0)
-        .sort(),
-    ).toEqual(labels.flatMap((label) => label.text.split(" ")).sort());
+    const page = readPage([...labels, ...right.runs], right.expected);
+    expect(sortedWords(page.labels)).toEqual(
+      sortedWords(labels.map((label) => label.text)),
+    );
+  });
+});
+
+describe("reconstructWordprocessing: a chart inside a column of prose", () => {
+  // Left column: prose, then the chart, then more prose; right column: prose running the whole height beside it.
+  const above = setColumn(LEFT_PARAGRAPHS.slice(0, 2), LEFT_COLUMN_X, 0);
+  const labels = chartLabels({
+    axisXPt: LEFT_CHART_AXIS_X,
+    firstRow: above.nextRow,
+    tickStepPt: LEFT_CHART_TICK_STEP_PT,
+  });
+  const below = setColumn(
+    LEFT_PARAGRAPHS.slice(2),
+    LEFT_COLUMN_X,
+    above.nextRow + CHART_ROWS + 1,
+  );
+  const right = setColumn(RIGHT_PARAGRAPHS, RIGHT_COLUMN_X, 0);
+  const prose = [...above.expected, ...below.expected, ...right.expected];
+
+  it("sets the right column past the left column's last line", () => {
+    expect(right.nextRow).toBeGreaterThan(below.nextRow);
+  });
+
+  it("reads both columns' paragraphs whole, the left column's first", () => {
+    const page = readPage(
+      [...above.runs, ...labels, ...below.runs, ...right.runs],
+      prose,
+    );
+    expect(page.prose).toEqual(prose);
+  });
+
+  it("reads the chart's labels where the chart sits in its column, between the prose above it and below it", () => {
+    const page = readPage(
+      [...above.runs, ...labels, ...below.runs, ...right.runs],
+      prose,
+    );
+    expect(sortedWords(page.labels)).toEqual(
+      sortedWords(labels.map((label) => label.text)),
+    );
+    const lastAbove = page.all.indexOf(above.expected.at(-1)!);
+    const firstBelow = page.all.indexOf(below.expected[0]!);
+    for (const index of page.labelIndexes) {
+      expect(index).toBeGreaterThan(lastAbove);
+      expect(index).toBeLessThan(firstBelow);
+    }
+  });
+
+  it("reads two charts stacked in the column between the prose above and below them", () => {
+    // The left column starts two lines lower than the right, so the charts' top and bottom fall inside the right column's paragraphs rather than at their breaks.
+    const firstRow = 2;
+    const stackedAbove = setColumn(
+      LEFT_PARAGRAPHS.slice(0, 2),
+      LEFT_COLUMN_X,
+      firstRow,
+    );
+    const charts = [0, 1].flatMap((index) =>
+      chartLabels({
+        axisXPt: LEFT_CHART_AXIS_X,
+        firstRow: stackedAbove.nextRow + index * (CHART_ROWS + 1),
+        tickStepPt: LEFT_CHART_TICK_STEP_PT,
+      }),
+    );
+    // Prose outnumbers the two charts' label lines in the column, so the column taken whole is not a sidebar.
+    const lower = setColumn(
+      LEFT_PARAGRAPHS.slice(2),
+      LEFT_COLUMN_X,
+      stackedAbove.nextRow + 2 * (CHART_ROWS + 1),
+    );
+    const stackedProse = [
+      ...stackedAbove.expected,
+      ...lower.expected,
+      ...right.expected,
+    ];
+    expect(right.nextRow).toBeGreaterThan(lower.nextRow);
+    const page = readPage(
+      [...stackedAbove.runs, ...charts, ...lower.runs, ...right.runs],
+      stackedProse,
+    );
+    expect(page.prose).toEqual(stackedProse);
+    expect(sortedWords(page.labels)).toEqual(
+      sortedWords(charts.map((label) => label.text)),
+    );
+  });
+});
+
+describe("reconstructWordprocessing: a margin tab beside a page with a chart in a column", () => {
+  // A chapter's name set down the outer margin as a thumb tab, one letter a run, each turned a quarter turn, beside the right column; the left column holds prose with a chart inside it.
+  const TAB_X = 560;
+  const TAB_LETTER_STEP_PT = 9;
+  const above = setColumn(LEFT_PARAGRAPHS.slice(0, 2), LEFT_COLUMN_X, 0);
+  const labels = chartLabels({
+    axisXPt: LEFT_CHART_AXIS_X,
+    firstRow: above.nextRow,
+    tickStepPt: LEFT_CHART_TICK_STEP_PT,
+  });
+  const below = setColumn(
+    LEFT_PARAGRAPHS.slice(2),
+    LEFT_COLUMN_X,
+    above.nextRow + CHART_ROWS + 1,
+  );
+  const right = setColumn(RIGHT_PARAGRAPHS, RIGHT_COLUMN_X, 0);
+  const tab = Array.from("Distance Protection".replaceAll(" ", "")).map(
+    (letter, index) =>
+      run(
+        letter,
+        TAB_X,
+        rowBaseline(above.nextRow) - index * TAB_LETTER_STEP_PT,
+        PROSE_PT,
+        90,
+      ),
+  );
+  const prose = [...above.expected, ...below.expected, ...right.expected];
+
+  it("reads both columns' paragraphs whole and keeps the tab's letters out of them", () => {
+    const page = readPage(
+      [...above.runs, ...labels, ...below.runs, ...right.runs, ...tab],
+      prose,
+    );
+    expect(page.prose).toEqual(prose);
+    // The tab's letters may be read run together or apart, so its text is compared character by character.
+    expect(sortedCharacters(page.labels)).toEqual(
+      sortedCharacters([...labels, ...tab].map((item) => item.text)),
+    );
+  });
+});
+
+describe("reconstructWordprocessing: a chart spanning both columns", () => {
+  // Both columns of prose above the chart, the chart across the page's full width, and both columns again below it.
+  const leftAbove = setColumn(LEFT_PARAGRAPHS.slice(0, 1), LEFT_COLUMN_X, 0);
+  const rightAbove = setColumn(RIGHT_PARAGRAPHS.slice(0, 1), RIGHT_COLUMN_X, 0);
+  const chartRow = Math.max(leftAbove.nextRow, rightAbove.nextRow);
+  // Ticks 80pt apart carry the chart from the left column's axis to past the right column's start.
+  const labels = chartLabels({
+    axisXPt: LEFT_CHART_AXIS_X,
+    firstRow: chartRow,
+    tickStepPt: 80,
+  });
+  const leftBelow = setColumn(
+    LEFT_PARAGRAPHS.slice(1, 2),
+    LEFT_COLUMN_X,
+    chartRow + CHART_ROWS + 1,
+  );
+  const rightBelow = setColumn(
+    RIGHT_PARAGRAPHS.slice(1, 2),
+    RIGHT_COLUMN_X,
+    chartRow + CHART_ROWS + 1,
+  );
+  const prose = [
+    ...leftAbove.expected,
+    ...rightAbove.expected,
+    ...leftBelow.expected,
+    ...rightBelow.expected,
+  ];
+
+  it("reads the columns above the chart, then its labels, then the columns below it", () => {
+    const page = readPage(
+      [
+        ...leftAbove.runs,
+        ...rightAbove.runs,
+        ...labels,
+        ...leftBelow.runs,
+        ...rightBelow.runs,
+      ],
+      prose,
+    );
+    expect(page.prose).toEqual(prose);
+    const lastAbove = page.all.indexOf(rightAbove.expected.at(-1)!);
+    const firstBelow = page.all.indexOf(leftBelow.expected[0]!);
+    for (const index of page.labelIndexes) {
+      expect(index).toBeGreaterThan(lastAbove);
+      expect(index).toBeLessThan(firstBelow);
+    }
+    expect(sortedWords(page.labels)).toEqual(
+      sortedWords(labels.map((label) => label.text)),
+    );
+  });
+});
+
+describe("reconstructWordprocessing: a table of row labels inside a column of prose", () => {
+  const NAMES = [
+    "Ada Lovelace",
+    "Charles Babbage",
+    "Grace Hopper",
+    "Alan Turing",
+    "Edsger Dijkstra",
+    "Barbara Liskov",
+  ];
+
+  it("still reads labels set on the prose's own baselines across their rows", () => {
+    // Prose in the left column above a column of names, each name on the baseline of a line of the prose beside it: a table of row labels, not a figure, so each row stays one line.
+    const above = setColumn(LEFT_PARAGRAPHS.slice(0, 1), LEFT_COLUMN_X, 0);
+    const right = setColumn(RIGHT_PARAGRAPHS.slice(0, 3), RIGHT_COLUMN_X, 0);
+    const proseBaselines = right.runs
+      .map((line) => line.yPt)
+      .filter((yPt) => yPt < rowBaseline(above.nextRow - 1));
+    expect(proseBaselines.length).toBeGreaterThanOrEqual(NAMES.length);
+    const names = NAMES.map((name, index) =>
+      run(name, LEFT_COLUMN_X, proseBaselines[index]!, PROSE_PT),
+    );
+    const texts = paragraphTexts([...above.runs, ...names, ...right.runs]);
+    for (const name of NAMES) {
+      expect(texts.some((text) => text.includes(`${name}\t`))).toBe(true);
+    }
   });
 });
