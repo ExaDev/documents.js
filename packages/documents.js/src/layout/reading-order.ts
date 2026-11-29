@@ -8,7 +8,12 @@
 import type { LayoutText } from "pdf-codec";
 import { afmWidthOfCode } from "pdf-codec/afm-widths";
 import { resolveStandardFont } from "pdf-codec/fonts";
-import { clusterIntoLines, type TextLine } from "./reconstruct-lines";
+import { normalisedRotationDeg } from "pdf-codec/text-group";
+import {
+  clusterIntoLines,
+  textItemVerticalExtent,
+  type TextLine,
+} from "./reconstruct-lines";
 
 /** One flow of text in reading order: the lines clustered from it, and its position among the page's flows. */
 export interface ReadingRegion {
@@ -204,7 +209,7 @@ function findColumnSplit(lines: readonly TextLine[]): ColumnSplit | undefined {
       continue;
     }
     const left = runItems.filter((item) => rightEdge(item) <= run.loPt);
-    const right = runItems.filter((item) => item.xPt >= run.hiPt);
+    const right = runItems.filter((item) => leftEdge(item) >= run.hiPt);
     const gutterWidthPt = run.hiPt - run.loPt;
     const leftIsProse = isRunningProse(left, gutterWidthPt);
     const rightIsProse = isRunningProse(right, gutterWidthPt);
@@ -246,17 +251,40 @@ function setOnOneBaseline(a: LayoutText, b: LayoutText): boolean {
   );
 }
 
-// A gutter is drawn from item extents, so every item needs a reported advance along the horizontal axis. An item without one, a vertically set one or a rotated one has no horizontal extent to test, and rather than guess one the page keeps the full-width lines it always had.
+// A gutter is drawn from item extents, so every item needs a reported advance. An item without one, or a vertically set one (whose glyphs pdf-codec places by the top of their column, with no stated width across it), has no horizontal extent to test, and rather than guess one the page keeps the full-width lines it always had. A run turned at any angle has one: the box its advance and its font's ascent and descent make, turned with it (horizontalExtent below).
 function isMeasurable(item: LayoutText): boolean {
-  return (
-    item.widthPt !== undefined &&
-    item.writingMode === undefined &&
-    (item.rotationDeg ?? 0) === 0
+  return item.widthPt !== undefined && item.writingMode === undefined;
+}
+
+// A half turn is pi radians and 180 degrees.
+const DEGREES_PER_HALF_TURN = 180;
+const RADIANS_PER_DEGREE = Math.PI / DEGREES_PER_HALF_TURN;
+
+// The horizontal span a run's ink box covers on the page. An upright run's box runs from its origin to the end of its advance. A turned run's box is the rectangle from its baseline's start to its advance's end, from its descent below the baseline to its ascent above it, turned about the origin by rotationDeg, so the span is the least and greatest x of its four corners: a chart's vertical axis title, turned a quarter turn, covers a strip about one em wide, not its length (ExaDev/documents.js#1849). Taking the turned run's advance as a horizontal width instead would put it across the gutter beside it, and refusing every turned run, as reading order once did, kept a whole page's lines full width for one label.
+function horizontalExtent(item: LayoutText): FreeSpan {
+  const widthPt = item.widthPt ?? 0;
+  const rotationDeg = normalisedRotationDeg(item.rotationDeg);
+  if (rotationDeg === 0) {
+    return { loPt: item.xPt, hiPt: item.xPt + widthPt };
+  }
+  const { ascentPt, descentPt } = textItemVerticalExtent(item);
+  const cos = Math.cos(rotationDeg * RADIANS_PER_DEGREE);
+  const sin = Math.sin(rotationDeg * RADIANS_PER_DEGREE);
+  // Each corner's x is the origin's plus its distance along the baseline times cos, less its distance across the baseline (positive above it) times sin.
+  const xs = [0, widthPt].flatMap((alongPt) =>
+    [-descentPt, ascentPt].map(
+      (acrossPt) => item.xPt + alongPt * cos - acrossPt * sin,
+    ),
   );
+  return { loPt: Math.min(...xs), hiPt: Math.max(...xs) };
+}
+
+function leftEdge(item: LayoutText): number {
+  return horizontalExtent(item).loPt;
 }
 
 function rightEdge(item: LayoutText): number {
-  return item.xPt + (item.widthPt ?? 0);
+  return horizontalExtent(item).hiPt;
 }
 
 export function spaceAdvancePt(item: LayoutText): number {
@@ -282,14 +310,16 @@ export function glyphAdvancePt(item: LayoutText, char: string): number {
 
 // The horizontal spans one line leaves empty: before its first item, between items that do not touch, and after its last. The outer two are unbounded, so a line holding text on only one side of a gutter (a column that ends higher than its neighbour, or a short last line) still leaves the gutter free.
 function freeSpans(line: TextLine): FreeSpan[] {
-  const sorted = [...line.items].sort((a, b) => a.xPt - b.xPt);
+  const extents = line.items
+    .map(horizontalExtent)
+    .sort((a, b) => a.loPt - b.loPt);
   const spans: FreeSpan[] = [];
   let reachedPt = Number.NEGATIVE_INFINITY;
-  for (const item of sorted) {
-    if (item.xPt > reachedPt) {
-      spans.push({ loPt: reachedPt, hiPt: item.xPt });
+  for (const extent of extents) {
+    if (extent.loPt > reachedPt) {
+      spans.push({ loPt: reachedPt, hiPt: extent.loPt });
     }
-    reachedPt = Math.max(reachedPt, rightEdge(item));
+    reachedPt = Math.max(reachedPt, extent.hiPt);
   }
   spans.push({ loPt: reachedPt, hiPt: Number.POSITIVE_INFINITY });
   return spans;
@@ -366,7 +396,7 @@ export function isRunningProse(
   if (characters === 0 || advancePt === 0) {
     return false;
   }
-  const leftPt = Math.min(...items.map((item) => item.xPt));
+  const leftPt = Math.min(...items.map(leftEdge));
   const rightPt = Math.max(...items.map(rightEdge));
   if ((rightPt - leftPt) / (advancePt / characters) < MIN_PROSE_MEASURE_CHARS) {
     return false;
