@@ -222,6 +222,10 @@ function findColumnSplit(lines: readonly TextLine[]): ColumnSplit | undefined {
     }
     const left = runItems.filter((item) => rightEdge(item) <= run.loPt);
     const right = runItems.filter((item) => leftEdge(item) >= run.hiPt);
+    // A column is text that prints: a side holding only spaces (a space a producer set after a word, standing alone in the margin) draws nothing, so the strip beside it separates no column from the text it sits in, and a split there would only cut the page into bands at its ends.
+    if (!left.some(printsInk) || !right.some(printsInk)) {
+      continue;
+    }
     const gutterWidthPt = run.hiPt - run.loPt;
     const leftIsProse = isRunningProse(left, gutterWidthPt);
     const rightIsProse = isRunningProse(right, gutterWidthPt);
@@ -240,27 +244,59 @@ function findColumnSplit(lines: readonly TextLine[]): ColumnSplit | undefined {
   return undefined;
 }
 
+// Whether a run draws anything: it holds a character other than whitespace.
+function printsInk(item: LayoutText): boolean {
+  return item.text.trim().length > 0;
+}
+
 // --- A column holding prose and a figure (ExaDev/documents.js#1849) ---
 //
-// A column of prose with a chart or diagram set inside it is, taken whole, neither running prose (the figure's labels are short lines that do not wrap) nor a sidebar (most of its lines are prose set on the baselines of the column beside it), so neither test above lets its gutter split, and the figure's labels and the column's prose are both read row by row into the column beside them. Judged region by region, its two kinds of text are each what the whole-side tests look for: its paragraphs of running prose are prose, and a figure's labels, drawn to the figure's own scale, sit on a leading of their own, off the baselines of the prose beside them, as a sidebar's lines do. A table's label column fails the second test, since each label is set on the baseline of the row it labels, so a table keeps its rows read across.
+// A column of prose with a chart or diagram set inside it is, taken whole, neither running prose (the figure's labels are short lines that do not wrap) nor a sidebar (most of its lines are prose set on the baselines of the column beside it), so neither test above lets its gutter split, and the figure's labels and the column's prose are both read row by row into the column beside them. Judged region by region, its two kinds of text are each what the whole-side tests look for: its paragraphs of running prose are prose, and a figure's labels, drawn to the figure's own scale, sit on a leading of their own, off the baselines of the text beside them, as a sidebar's lines do. A column of labels fails the second test, since each label is set on the baseline of the line it labels: a table's row label, a clause number beside its clause, a contents entry's page number, a glossary term beside its definition. The line it labels is as often a heading, a one-line entry or a short definition, too short to read as prose, as a line of a prose paragraph, so the test is made against every line of the other side, and such a column keeps its lines read across.
 
 interface SideRegions {
-  /** The lines of the side's paragraphs that read as running prose. */
+  /** The lines of the side's own column of text: its paragraphs that read as running prose, and the headings and short paragraphs set to that prose's measure. */
   readonly proseLines: readonly TextLine[];
   /** Each run of the side's other paragraphs, consecutive in the side's reading order: a figure's labels, a caption, a sidebar passage. */
   readonly figures: readonly (readonly TextLine[])[];
 }
 
-// Divides one side of a candidate gutter into its paragraphs of running prose and the runs of other paragraphs between them. A paragraph short of MIN_COLUMN_LINES cannot show that its lines wrap, so it is never prose here, however it reads: a short paragraph of prose is judged with the figure it sits next to, or on its own, which keeps the page's full-width lines whenever it is set on the prose's baselines.
+// Divides one side of a candidate gutter into its column of text and the runs of other paragraphs between its parts. A paragraph short of MIN_COLUMN_LINES cannot show that its lines wrap, so it never reads as prose on its own; it is part of the column when the side has running prose and every one of its lines is set to that prose's measure, starting within an em of its left edge and ending no more than an em past its right edge (a justified line can overshoot the prose by a fraction of a point), as a heading or a one-line paragraph of the column is. Otherwise it is judged with the figure it sits next to, or on its own, which keeps the page's full-width lines whenever it is set on the baselines of the text beside it. A figure's labels are set to the figure's own scale, not the column's measure, so they stay figures.
 function sideRegions(
   side: readonly LayoutText[],
   gutterWidthPt: number,
 ): SideRegions {
+  const paragraphs = clusterIntoParagraphs(clusterIntoLines(side)).map(
+    (paragraph) => ({
+      lines: paragraph.lines,
+      prose: isRunningProse(itemsOf(paragraph.lines), gutterWidthPt),
+    }),
+  );
+  const proseItems = itemsOf(
+    paragraphs
+      .filter((paragraph) => paragraph.prose)
+      .flatMap((paragraph) => paragraph.lines),
+  );
+  const measure =
+    proseItems.length === 0
+      ? undefined
+      : {
+          leftPt: Math.min(...proseItems.map(leftEdge)),
+          rightPt: Math.max(...proseItems.map(rightEdge)),
+        };
+  const setToMeasure = (lines: readonly TextLine[]): boolean =>
+    measure !== undefined &&
+    lines.every((line) => {
+      const first = line.items[0]!;
+      return (
+        Math.abs(leftEdge(first) - measure.leftPt) <= first.sizePt &&
+        Math.max(...line.items.map(rightEdge)) <= measure.rightPt + first.sizePt
+      );
+    });
   const proseLines: TextLine[] = [];
   const figures: TextLine[][] = [];
   let figure: TextLine[] = [];
-  for (const paragraph of clusterIntoParagraphs(clusterIntoLines(side))) {
-    if (isRunningProse(itemsOf(paragraph.lines), gutterWidthPt)) {
+  for (const paragraph of paragraphs) {
+    if (paragraph.prose || setToMeasure(paragraph.lines)) {
       proseLines.push(...paragraph.lines);
       if (figure.length > 0) {
         figures.push(figure);
@@ -276,21 +312,21 @@ function sideRegions(
   return { proseLines, figures };
 }
 
-// Whether a run of a side's non-prose lines is set on a leading of its own against the prose beside it: more than half of its lines sit on no baseline of that prose, the test isSidebarBeside makes of a whole side.
+// Whether a run of a side's non-prose lines is set on a leading of its own against the text beside it: more than half of its lines sit on no baseline of `besideLines`, the test isSidebarBeside makes of a whole side.
 function setOffBaselinesOf(
   figure: readonly TextLine[],
-  proseLines: readonly TextLine[],
+  besideLines: readonly TextLine[],
 ): boolean {
   const offRow = figure.filter(
     (line) =>
-      !proseLines.some((proseLine) =>
-        setOnOneBaseline(line.items[0]!, proseLine.items[0]!),
+      !besideLines.some((besideLine) =>
+        setOnOneBaseline(line.items[0]!, besideLine.items[0]!),
       ),
   );
   return offRow.length * 2 > figure.length;
 }
 
-// The split a gutter makes between two sides judged region by region: at least one side holds a paragraph of running prose, and every figure on each side is set off the baselines of the other side's prose, so a side may be a column of prose with figures in it, or (beside one) figures alone, as a margin's tab or note is. Where figures on the two sides overlap in height with no prose of either side beside them, they are one figure set across the gutter: the split then names the page lines it takes, so the column band ends at its top and resumes below it. A crossing figure taking every one of `lines` leaves no band to split, so the gutter does not split there.
+// The split a gutter makes between two sides judged region by region: at least one side holds a paragraph of running prose, and every figure on each side is set off the baselines of the other side's lines, prose or not, so a side may be a column of prose with figures in it, or (beside one) figures alone, as a margin's tab or note is. Where both sides are columns, each holding prose, and figures on the two sides overlap in height with no prose of either side beside them, they are one figure set across the gutter: its two parts share the figure's own baselines, so the other side's lines within its height are left out of the test, and the split names the page lines it takes, so the column band ends at its top and resumes below it. A side with no prose is no column for a figure to cross into: its lines beside the other side's short lines are labels beside the lines they label (a clause number beside a clause the band's edge cuts to two lines), and stay in the test. A crossing figure taking every one of `lines` leaves no band to split, so the gutter does not split there.
 function mixedColumnSplit(
   lines: readonly TextLine[],
   left: readonly LayoutText[],
@@ -308,17 +344,28 @@ function mixedColumnSplit(
     return undefined;
   }
   const [leftSide, rightSide] = sides;
+  const crossing = sides.every((side) => side.proseLines.length > 0)
+    ? crossingFigureSpan(leftSide, rightSide)
+    : undefined;
+  const besideLines = (side: SideRegions): TextLine[] =>
+    [side.proseLines, ...side.figures]
+      .flat()
+      .filter(
+        (line) =>
+          crossing === undefined ||
+          line.baselineY > crossing.topPt ||
+          line.baselineY < crossing.bottomPt,
+      );
   if (
     !leftSide.figures.every((figure) =>
-      setOffBaselinesOf(figure, rightSide.proseLines),
+      setOffBaselinesOf(figure, besideLines(rightSide)),
     ) ||
     !rightSide.figures.every((figure) =>
-      setOffBaselinesOf(figure, leftSide.proseLines),
+      setOffBaselinesOf(figure, besideLines(leftSide)),
     )
   ) {
     return undefined;
   }
-  const crossing = crossingFigureSpan(leftSide, rightSide);
   if (crossing === undefined) {
     return {};
   }

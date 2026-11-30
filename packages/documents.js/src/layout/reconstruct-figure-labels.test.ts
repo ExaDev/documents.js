@@ -12,14 +12,12 @@ import {
   setColumn,
   sortedCharacters,
   sortedWords,
+  LEFT_CHART_AXIS_X,
+  LEFT_CHART_TICK_STEP_PT,
   PROSE_PT,
 } from "./figure-label-fixtures";
 
 // A chart's text labels set in the left column of a two-column page, beside a column of running prose (ExaDev/documents.js#1849). The chart's vertical axis ticks, series labels and horizontal axis ticks sit on baselines the prose beside them also uses, and its vertical axis title is turned a quarter turn, as charts set it.
-
-// The vertical axis of a chart set in the left column, and the spacing of its horizontal-axis ticks, which keep its widest label short of the right column.
-const LEFT_CHART_AXIS_X = 90;
-const LEFT_CHART_TICK_STEP_PT = 36;
 
 // Reads the page and splits its paragraphs into the prose the columns hold, in reading order, and everything else (the charts' labels), with the index each label paragraph sits at among all the page's paragraphs.
 function readPage(
