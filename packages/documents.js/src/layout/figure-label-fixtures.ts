@@ -21,7 +21,7 @@ const COLUMN_WIDTH_PT = 230;
 // Helvetica's AFM widths are stated in thousandths of an em.
 const AFM_UNITS_PER_EM = 1000;
 
-function advancePt(value: string, sizePt: number): number {
+export function advancePt(value: string, sizePt: number): number {
   let units = 0;
   for (const char of value) {
     const width = afmWidthOfCode("Helvetica", char.charCodeAt(0));
@@ -68,18 +68,22 @@ export interface SetColumn {
   readonly runs: LayoutText[];
   /** Each paragraph's text as the reader should rebuild it: its lines joined by a space. */
   readonly expected: string[];
+  /** Each paragraph's first and last line positions. */
+  readonly rows: readonly { readonly first: number; readonly last: number }[];
   /** The first line position after the column's last paragraph and the blank line that follows it. */
   readonly nextRow: number;
 }
 
-/** Sets each paragraph ragged-right into a column at `xPt`, starting at line position `firstRow`, one run per line, with a blank line after each paragraph. */
+/** Sets each paragraph ragged-right into a column at `xPt` and `widthPt` wide, starting at line position `firstRow`, one run per line, with a blank line after each paragraph. */
 export function setColumn(
   paragraphs: readonly string[],
   xPt: number,
   firstRow: number,
+  widthPt: number = COLUMN_WIDTH_PT,
 ): SetColumn {
   const runs: LayoutText[] = [];
   const expected: string[] = [];
+  const rows: { first: number; last: number }[] = [];
   let row = firstRow;
   for (const paragraph of paragraphs) {
     const lines: string[] = [];
@@ -87,13 +91,14 @@ export function setColumn(
       const current = lines.at(-1);
       if (
         current !== undefined &&
-        advancePt(`${current} ${word}`, PROSE_PT) <= COLUMN_WIDTH_PT
+        advancePt(`${current} ${word}`, PROSE_PT) <= widthPt
       ) {
         lines[lines.length - 1] = `${current} ${word}`;
       } else {
         lines.push(word);
       }
     }
+    rows.push({ first: row, last: row + lines.length - 1 });
     for (const line of lines) {
       runs.push(run(line, xPt, rowBaseline(row), PROSE_PT));
       row++;
@@ -101,8 +106,12 @@ export function setColumn(
     expected.push(lines.join(" "));
     row++;
   }
-  return { runs, expected, nextRow: row };
+  return { runs, expected, rows, nextRow: row };
 }
+
+/** The vertical axis of a chart set in the left column, and the spacing of its horizontal-axis ticks, which keep its widest label short of the right column. */
+export const LEFT_CHART_AXIS_X = 90;
+export const LEFT_CHART_TICK_STEP_PT = 36;
 
 /** How many line positions a chart's labels take, from its first vertical-axis tick's row less one to its horizontal-axis title's row. */
 export const CHART_ROWS = 10;
