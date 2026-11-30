@@ -326,7 +326,7 @@ function setOffBaselinesOf(
   return offRow.length * 2 > figure.length;
 }
 
-// The split a gutter makes between two sides judged region by region: at least one side holds a paragraph of running prose, and every figure on each side is set off the baselines of the other side's lines, prose or not, so a side may be a column of prose with figures in it, or (beside one) figures alone, as a margin's tab or note is. Where both sides are columns, each holding prose, and figures on the two sides overlap in height with no prose of either side beside them, they are one figure set across the gutter: its two parts share the figure's own baselines, so the other side's lines within its height are left out of the test, and the split names the page lines it takes, so the column band ends at its top and resumes below it. A side with no prose is no column for a figure to cross into: its lines beside the other side's short lines are labels beside the lines they label (a clause number beside a clause the band's edge cuts to two lines), and stay in the test. A crossing figure taking every one of `lines` leaves no band to split, so the gutter does not split there.
+// The split a gutter makes between two sides judged region by region: at least one side is a column of prose, more of its lines prose than figure, and every figure on each side is set off the baselines of the other side's lines, prose or not, so a side may be a column of prose with figures in it, or (beside one) figures alone, as a margin's tab or note is. Where both sides are columns, each holding prose, and figures on the two sides overlap in height with no prose of either side beside them, they are one figure set across the gutter: its two parts share the figure's own baselines, so the other side's lines within its height are left out of the test, and the split names the page lines it takes, so the column band ends at its top and resumes below it. A side with no prose is no column for a figure to cross into: its lines beside the other side's short lines are labels beside the lines they label (a clause number beside a clause the band's edge cuts to two lines), and stay in the test. A short note among a drawing's labels is no column of prose either: where most of each side's lines are labels set wherever the drawing puts them, the strip between them is a gap in the drawing, so the page is read row by row and two labels on one baseline either side of it are read together. A crossing figure taking every one of `lines` leaves no band to split, so the gutter does not split there.
 function mixedColumnSplit(
   lines: readonly TextLine[],
   left: readonly LayoutText[],
@@ -338,7 +338,11 @@ function mixedColumnSplit(
     sideRegions(right, gutterWidthPt),
   ] as const;
   if (
-    sides.every((side) => side.proseLines.length === 0) ||
+    !sides.some(
+      (side) =>
+        side.proseLines.length * 2 >
+        side.proseLines.length + side.figures.flat().length,
+    ) ||
     sides.every((side) => side.figures.length === 0)
   ) {
     return undefined;
