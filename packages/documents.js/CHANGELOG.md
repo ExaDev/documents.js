@@ -1,3 +1,9 @@
+## [14.12.6](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.5...documents.js%4014.12.6) (2026-11-30)
+
+### Bug Fixes
+
+* **documents.js:** keep a column of labels read with the lines it labels ([085750c](https://github.com/ExaDev/documents.js/commit/085750c72bb826d8016bc2690b563075edadc7ec)), closes [#1852](https://github.com/ExaDev/documents.js/issues/1852)
+
 ## [14.12.5](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.4...documents.js%4014.12.5) (2026-11-29)
 
 ### Bug Fixes
