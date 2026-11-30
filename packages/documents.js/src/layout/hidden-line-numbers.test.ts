@@ -68,6 +68,15 @@ function numberedLines(
   }).flat();
 }
 
+// `numberedLines` with each number followed by the white space a producer sets after it, as a run of its own starting where the number ends.
+function numberedLinesWithSpaces(count: number, first: number): LayoutItem[] {
+  return numberedLines(count, first).flatMap((item) =>
+    item.kind === "text" && item.color === WHITE
+      ? [item, text(" ", item.xPt + (item.widthPt ?? 0), item.yPt, WHITE)]
+      : [item],
+  );
+}
+
 describe("dropHiddenLineNumbers", () => {
   it("removes a column of white numbers down the margin and keeps the lines beside them", () => {
     const dropped = dropHiddenLineNumbers(
@@ -256,6 +265,30 @@ describe("dropHiddenLineNumbers", () => {
     expect(textsOf(dropped)).not.toContain("10");
   });
 
+  it("removes the white space each number is set with, so nothing of the column stays in the margin", () => {
+    const dropped = dropHiddenLineNumbers(
+      documentOf(numberedLinesWithSpaces(MIN_LINE_NUMBERS + 2, 128)),
+    );
+
+    expect(
+      (dropped.pages[0]?.items ?? []).filter(
+        (item) => item.kind === "text" && item.xPt < BODY_X_PT,
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps a white space that follows no dropped number", () => {
+    const dropped = dropHiddenLineNumbers(
+      documentOf([
+        ...numberedLines(MIN_LINE_NUMBERS + 1, 10),
+        text("Caption", 300, 300),
+        text(" ", 340, 300, WHITE),
+      ]),
+    );
+
+    expect(textsOf(dropped)).toContain(" ");
+  });
+
   it("returns a document that loses nothing as the same object", () => {
     const doc = documentOf([text("visible", BODY_X_PT, 700)]);
 
@@ -274,6 +307,18 @@ describe("reconstructWordprocessing on a page with white line numbers in its mar
     expect(markdown).toContain("Body line 0 of the page");
     expect(markdown).toContain(
       `Body line ${String(MIN_LINE_NUMBERS + 2)} of the page`,
+    );
+  });
+
+  it("starts each line where its text starts when every number is set with a white space after it", () => {
+    const markdown = renderContentDocumentToMarkdown(
+      reconstructWordprocessing(
+        documentOf(numberedLinesWithSpaces(MIN_LINE_NUMBERS + 3, 128)),
+      ),
+    );
+
+    expect(markdown.split("\n").filter((line) => /^\s+\S/u.test(line))).toEqual(
+      [],
     );
   });
 });
