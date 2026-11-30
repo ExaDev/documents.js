@@ -1,3 +1,13 @@
+## [5.10.3](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.2...pdf-codec%405.10.3) (2026-11-30)
+
+### Bug Fixes
+
+* **pdf-codec:** read a supplementary destination a CMap writes twice as one character ([227a218](https://github.com/ExaDev/documents.js/commit/227a21877a6037403782309baef78720479ea1c8))
+
+### Tests
+
+* **pdf-codec:** pin the exact shape a doubled supplementary destination must have ([d4772dd](https://github.com/ExaDev/documents.js/commit/d4772dddda3ae19903144791a1cc8d1a484a8e53))
+
 ## [5.10.2](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.1...pdf-codec%405.10.2) (2026-11-27)
 
 ### Bug Fixes

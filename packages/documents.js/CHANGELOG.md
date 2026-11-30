@@ -1,3 +1,10 @@
+## [14.12.8](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.7...documents.js%4014.12.8) (2026-11-30)
+
+
+### Dependencies
+
+- Updated pdf-codec to 5.10.3
+
 ## [14.12.7](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.6...documents.js%4014.12.7) (2026-11-30)
 
 ### Bug Fixes

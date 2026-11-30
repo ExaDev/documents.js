@@ -1,3 +1,10 @@
+## [1.6.190](https://github.com/ExaDev/documents.js/compare/document-compute.js%401.6.189...document-compute.js%401.6.190) (2026-11-30)
+
+
+### Dependencies
+
+- Updated documents.js to 14.12.8
+
 ## [1.6.189](https://github.com/ExaDev/documents.js/compare/document-compute.js%401.6.188...document-compute.js%401.6.189) (2026-11-30)
 
 
