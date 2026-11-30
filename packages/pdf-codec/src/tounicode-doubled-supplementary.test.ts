@@ -103,6 +103,39 @@ describe("a /ToUnicode CMap that writes every supplementary-plane destination tw
     expect(cmap.lookup(2)).toBe("ff");
   });
 
+  it.each([
+    ["a pair written three times", `${ITALIC_E}${ITALIC_E}${ITALIC_E}`],
+    ["a reversed pair", "DC38D835DC38D835"],
+    [
+      "a high surrogate before a character that is not a low one",
+      "D835E000D835E000",
+    ],
+    ["a character below the surrogates before a low one", "D7FFDC38D7FFDC38"],
+    ["a different high surrogate the second time", "D835DC38D836DC38"],
+    ["a lone low surrogate", "DFFF"],
+    ["an odd trailing byte that would start a surrogate", "0041D8"],
+  ])(
+    "reads a CMap holding %s as written, its doubled destinations included",
+    (_shape, destination) => {
+      const cmap = cmapOf(
+        `2 beginbfchar\n<0001> <${ITALIC_E}${ITALIC_E}>\n<0002> <${destination}>\nendbfchar`,
+      );
+      expect(cmap.lookup(1)).toBe(
+        destination === "0041D8" ? "\u{1D438}" : "\u{1D438}\u{1D438}",
+      );
+    },
+  );
+
+  it("reads characters either side of the surrogates as ordinary, and the first and last pair as doubled", () => {
+    const cmap = cmapOf(
+      `4 beginbfchar\n<0001> <D800DC00D800DC00>\n<0002> <DBFFDFFFDBFFDFFF>\n<0003> <D7FFD7FF>\n<0004> <E000E000006600660069>\nendbfchar`,
+    );
+    expect(cmap.lookup(1)).toBe("\u{10000}");
+    expect(cmap.lookup(2)).toBe("\u{10FFFF}");
+    expect(cmap.lookup(3)).toBe("퟿퟿");
+    expect(cmap.lookup(4)).toBe("ffi");
+  });
+
   it("keeps a CMap with no supplementary destination exactly as written", () => {
     const cmap = cmapOf(`1 beginbfchar\n<0001> <00660066>\nendbfchar`);
     expect(cmap.lookup(1)).toBe("ff");
