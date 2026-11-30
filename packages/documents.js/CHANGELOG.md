@@ -1,3 +1,10 @@
+## [14.12.7](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.6...documents.js%4014.12.7) (2026-11-30)
+
+### Bug Fixes
+
+* **documents.js:** drop the white space a hidden line number is set with ([83cc859](https://github.com/ExaDev/documents.js/commit/83cc859a7f6a20a64b0ee2c8e790d1845d215d95))
+* **documents.js:** read a drawing's labels row by row beside a short note ([3a4b131](https://github.com/ExaDev/documents.js/commit/3a4b1315f602e1567afc803e09fbdf411d379d2f))
+
 ## [14.12.6](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.5...documents.js%4014.12.6) (2026-11-30)
 
 ### Bug Fixes
