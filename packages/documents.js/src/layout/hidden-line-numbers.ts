@@ -1,6 +1,6 @@
 // Line numbers a page sets down its margin in white: a column of numbers painted in the page's own colour beside each line, which a reader of the printed or rendered page never sees and a reader of the file's text reads as digits among the words (ENA's engineering recommendations set one down the left margin, and the text read `to  180  10`). They are not the document's content, so reconstruction drops them as it drops content in a layer the default view hides.
 //
-// A column is recognised by what no other white text of a page has. It is at least MIN_LINE_NUMBERS_IN_A_COLUMN whole numbers in white, none over a coloured shape or an image (white on a coloured side tab is visible, and a catalogue's section numbers are set that way), each on a line of the page's upright text and wholly left of it, and rising down the page. Text set turned (a licence stamp up the margin) is not a line of the page and is not its left edge. Only the white numbers of such a column go: a white word anywhere else stays.
+// A column is recognised by what no other white text of a page has. It is at least MIN_LINE_NUMBERS_IN_A_COLUMN whole numbers in white, none over a coloured shape or an image (white on a coloured side tab is visible, and a catalogue's section numbers are set that way), each on a line of the page's upright text and wholly left of it, and rising down the page. Text set turned (a licence stamp up the margin) is not a line of the page and is not its left edge. Only the white numbers of such a column go, each with the white space run it is set with: a white word anywhere else stays.
 import { normalisedRotationDeg, runsShareBaseline } from "pdf-codec/text-group";
 import type {
   LayoutDocument,
@@ -132,9 +132,31 @@ function hiddenLineNumbersOf(page: LayoutPage): LayoutText[] {
   return rising && column.length >= MIN_LINE_NUMBERS_IN_A_COLUMN ? column : [];
 }
 
-// A page without its hidden line numbers; the same page object when it has none.
+// The white runs of nothing but whitespace that `numbers` are set with: each on a number's baseline and starting where that number ends, no further from its end than the run's own width. A producer sets the space after a line number as a run of its own, painted with it; left on the page once its number is gone, it stands alone in the margin, a column of blanks every line of the page is read with.
+function spacesSetWith(
+  page: LayoutPage,
+  numbers: readonly LayoutText[],
+): LayoutText[] {
+  return page.items.filter(
+    (item): item is LayoutText =>
+      item.kind === "text" &&
+      isWhite(item.color) &&
+      item.text.trim() === "" &&
+      numbers.some(
+        (number) =>
+          runsShareBaseline(number, item) &&
+          Math.abs(item.xPt - endOf(number)) <= (item.widthPt ?? 0),
+      ),
+  );
+}
+
+// A page without its hidden line numbers and the spaces they are set with; the same page object when it has none.
 function dropFromPage(page: LayoutPage): LayoutPage {
-  const hidden = new Set<LayoutItem>(hiddenLineNumbersOf(page));
+  const numbers = hiddenLineNumbersOf(page);
+  const hidden = new Set<LayoutItem>([
+    ...numbers,
+    ...spacesSetWith(page, numbers),
+  ]);
   return hidden.size === 0
     ? page
     : { ...page, items: page.items.filter((item) => !hidden.has(item)) };
@@ -143,7 +165,7 @@ function dropFromPage(page: LayoutPage): LayoutPage {
 /**
  * `doc` without the line numbers a page sets down its margin in white, which the rendered page does not show.
  *
- * A column of at least three whole numbers rising down the page, painted white, none over a coloured shape or an image, each on a line of the page's upright text and wholly left of that text, is removed from its page; text set turned is not the page's left edge. A white word or number anywhere else stays. A page without such a column is returned as the same object, and so is a document without one.
+ * A column of at least three whole numbers rising down the page, painted white, none over a coloured shape or an image, each on a line of the page's upright text and wholly left of that text, is removed from its page, with the white space run each number is set with on its baseline where it ends; text set turned is not the page's left edge. A white word, number or space anywhere else stays. A page without such a column is returned as the same object, and so is a document without one.
  * @param doc - a parsed PDF layout
  * @returns the layout without those numbers
  */
