@@ -28,31 +28,137 @@ function decodeUtf16BEString(bytes: Uint8Array<ArrayBuffer>): string {
   return String.fromCharCode(...units);
 }
 
+// One mapping as the CMap writes it, kept with its destination's raw UTF-16BE bytes so the whole stream can be read before any destination is decoded (see `writesEverySupplementaryDestinationTwice`).
+type CMapEntry =
+  | {
+      readonly kind: "char";
+      readonly code: number;
+      readonly destination: Uint8Array<ArrayBuffer>;
+    }
+  | {
+      readonly kind: "range";
+      readonly lo: number;
+      readonly hi: number;
+      readonly destination: Uint8Array<ArrayBuffer>;
+    }
+  | {
+      readonly kind: "rangeArray";
+      readonly lo: number;
+      readonly destinations: readonly Uint8Array<ArrayBuffer>[];
+    };
+
 export function parseToUnicodeCMap(
   bytes: Uint8Array<ArrayBuffer>,
   sink: PdfDiagnosticSink,
 ): ToUnicodeCMap {
   const reader = new ByteReader(bytes);
-  const map = new Map<number, string>();
+  const entries: CMapEntry[] = [];
   for (;;) {
     const token = nextToken(reader);
     if (token === undefined) {
       break;
     }
     if (token.kind === "keyword" && token.value === "beginbfchar") {
-      readBfChar(reader, map, sink);
+      entries.push(...readBfChar(reader, sink));
     } else if (token.kind === "keyword" && token.value === "beginbfrange") {
-      readBfRange(reader, map, sink);
+      entries.push(...readBfRange(reader, sink));
+    }
+  }
+  const destination = writesEverySupplementaryDestinationTwice(entries)
+    ? undoubleSupplementaryDestination
+    : (written: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> => written;
+  const map = new Map<number, string>();
+  for (const entry of entries) {
+    if (entry.kind === "char") {
+      map.set(entry.code, decodeUtf16BEString(destination(entry.destination)));
+    } else if (entry.kind === "range") {
+      registerBfRangeSingle(
+        map,
+        entry.lo,
+        entry.hi,
+        destination(entry.destination),
+      );
+    } else {
+      entry.destinations.forEach((written, offset) => {
+        map.set(entry.lo + offset, decodeUtf16BEString(destination(written)));
+      });
     }
   }
   return { lookup: (code) => map.get(code) };
 }
 
-function readBfChar(
-  reader: ByteReader,
-  map: Map<number, string>,
-  sink: PdfDiagnosticSink,
-): void {
+const UTF16_UNIT_BYTES = 2;
+const SURROGATE_PAIR_BYTES = 2 * UTF16_UNIT_BYTES;
+const HIGH_SURROGATE_FIRST = 0xd800;
+const LOW_SURROGATE_FIRST = 0xdc00;
+const LOW_SURROGATE_LAST = 0xdfff;
+
+function utf16Unit(bytes: Uint8Array<ArrayBuffer>, byteOffset: number): number {
+  return (
+    ((bytes[byteOffset] ?? 0) << BITS_PER_BYTE) | (bytes[byteOffset + 1] ?? 0)
+  );
+}
+
+function holdsSurrogate(bytes: Uint8Array<ArrayBuffer>): boolean {
+  for (let i = 0; i + 1 < bytes.length; i += UTF16_UNIT_BYTES) {
+    const unit = utf16Unit(bytes, i);
+    if (unit >= HIGH_SURROGATE_FIRST && unit <= LOW_SURROGATE_LAST) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Exactly one supplementary-plane character written twice: a high surrogate, its low surrogate, and the same two units again.
+function isDoubledSupplementaryCharacter(
+  bytes: Uint8Array<ArrayBuffer>,
+): boolean {
+  if (bytes.length !== 2 * SURROGATE_PAIR_BYTES) {
+    return false;
+  }
+  const high = utf16Unit(bytes, 0);
+  const low = utf16Unit(bytes, UTF16_UNIT_BYTES);
+  return (
+    high >= HIGH_SURROGATE_FIRST &&
+    high < LOW_SURROGATE_FIRST &&
+    low >= LOW_SURROGATE_FIRST &&
+    low <= LOW_SURROGATE_LAST &&
+    utf16Unit(bytes, SURROGATE_PAIR_BYTES) === high &&
+    utf16Unit(bytes, SURROGATE_PAIR_BYTES + UTF16_UNIT_BYTES) === low
+  );
+}
+
+// Some producers write every destination outside the Basic Multilingual Plane with its surrogate pair repeated, so one glyph of a mathematical italic letter, drawn once with one advance, maps to that letter twice and an equation's R reads as RR. A genuinely repeated letter is two glyphs, two codes and two mappings, never one destination, so the only thing a repeated destination could otherwise mean is a ligature glyph standing for two identical characters. That is told apart by the whole stream, not the one entry: the defect is recognised only when every destination holding a surrogate is one supplementary character written twice and there is at least one, so a CMap that writes any supplementary character once (or two different ones) is read exactly as written. Destinations in the Basic Multilingual Plane are never touched, since an ff or ll ligature legitimately maps one glyph to two identical characters there.
+function writesEverySupplementaryDestinationTwice(
+  entries: readonly CMapEntry[],
+): boolean {
+  let doubled = 0;
+  for (const entry of entries) {
+    const destinations =
+      entry.kind === "rangeArray" ? entry.destinations : [entry.destination];
+    for (const written of destinations) {
+      if (!holdsSurrogate(written)) {
+        continue;
+      }
+      if (!isDoubledSupplementaryCharacter(written)) {
+        return false;
+      }
+      doubled++;
+    }
+  }
+  return doubled > 0;
+}
+
+function undoubleSupplementaryDestination(
+  written: Uint8Array<ArrayBuffer>,
+): Uint8Array<ArrayBuffer> {
+  return isDoubledSupplementaryCharacter(written)
+    ? written.subarray(0, SURROGATE_PAIR_BYTES)
+    : written;
+}
+
+function readBfChar(reader: ByteReader, sink: PdfDiagnosticSink): CMapEntry[] {
+  const entries: CMapEntry[] = [];
   for (;;) {
     const srcTok = nextToken(reader);
     if (srcTok === undefined) {
@@ -61,10 +167,10 @@ function readBfChar(
         severity: "warning",
         message: "bfchar section was truncated before endbfchar",
       });
-      return;
+      return entries;
     }
     if (srcTok.kind === "keyword" && srcTok.value === "endbfchar") {
-      return;
+      return entries;
     }
     if (srcTok.kind !== "hexString") {
       continue;
@@ -78,15 +184,16 @@ function readBfChar(
       });
       continue;
     }
-    map.set(hexBytesToNumber(srcTok.value), decodeUtf16BEString(dstTok.value));
+    entries.push({
+      kind: "char",
+      code: hexBytesToNumber(srcTok.value),
+      destination: dstTok.value,
+    });
   }
 }
 
-function readBfRange(
-  reader: ByteReader,
-  map: Map<number, string>,
-  sink: PdfDiagnosticSink,
-): void {
+function readBfRange(reader: ByteReader, sink: PdfDiagnosticSink): CMapEntry[] {
+  const entries: CMapEntry[] = [];
   for (;;) {
     const loTok = nextToken(reader);
     if (loTok === undefined) {
@@ -95,10 +202,10 @@ function readBfRange(
         severity: "warning",
         message: "bfrange section was truncated before endbfrange",
       });
-      return;
+      return entries;
     }
     if (loTok.kind === "keyword" && loTok.value === "endbfrange") {
-      return;
+      return entries;
     }
     if (loTok.kind !== "hexString") {
       continue;
@@ -116,9 +223,13 @@ function readBfRange(
     const hi = hexBytesToNumber(hiTok.value);
     const dstTok = nextToken(reader);
     if (dstTok?.kind === "hexString") {
-      registerBfRangeSingle(map, lo, hi, dstTok.value);
+      entries.push({ kind: "range", lo, hi, destination: dstTok.value });
     } else if (dstTok?.kind === "arrayStart") {
-      readBfRangeArray(reader, map, lo, sink);
+      entries.push({
+        kind: "rangeArray",
+        lo,
+        destinations: readBfRangeArray(reader, sink),
+      });
     } else {
       sink({
         code: "pdf/cmap-entry-invalid",
@@ -148,14 +259,12 @@ function registerBfRangeSingle(
   }
 }
 
-// An array destination gives each code in the range its own independent, non-incrementing string.
+// An array destination gives each code in the range its own independent, non-incrementing string, returned in code order from the range's low end. A truncated array keeps the destinations read before the cut.
 function readBfRangeArray(
   reader: ByteReader,
-  map: Map<number, string>,
-  lo: number,
   sink: PdfDiagnosticSink,
-): void {
-  let code = lo;
+): Uint8Array<ArrayBuffer>[] {
+  const destinations: Uint8Array<ArrayBuffer>[] = [];
   for (;;) {
     const token = nextToken(reader);
     if (token === undefined) {
@@ -164,15 +273,14 @@ function readBfRangeArray(
         severity: "warning",
         message: "bfrange array destination was truncated",
       });
-      return;
+      return destinations;
     }
     if (token.kind === "arrayEnd") {
-      return;
+      return destinations;
     }
     if (token.kind !== "hexString") {
       continue;
     }
-    map.set(code, decodeUtf16BEString(token.value));
-    code++;
+    destinations.push(token.value);
   }
 }
