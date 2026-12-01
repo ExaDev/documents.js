@@ -6,6 +6,8 @@ import { nextToken } from "./lexer";
 
 export interface ToUnicodeCMap {
   lookup: (code: number) => string | undefined;
+  /** Every code the CMap maps, with its destination as `lookup` reads it, each code once. */
+  entries: () => IterableIterator<[number, string]>;
 }
 
 const BYTE_RADIX = 256;
@@ -84,7 +86,7 @@ export function parseToUnicodeCMap(
       });
     }
   }
-  return { lookup: (code) => map.get(code) };
+  return { lookup: (code) => map.get(code), entries: () => map.entries() };
 }
 
 const UTF16_UNIT_BYTES = 2;
