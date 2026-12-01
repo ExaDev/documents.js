@@ -4,7 +4,7 @@ import { MAC_STANDARD_GLYPH_ORDER } from "./font-tables";
 import { CORE_FONT_GLYPH_ORDERS_DEFLATED_BASE64 } from "./glyph-data/core-font-glyph-orders";
 import { glyphNameToUnicode } from "./glyph-names";
 
-// The glyph order of the core faces producers most often embed (the Arial, Times New Roman and Courier New families, and Century Schoolbook), for a program that keeps a face's own glyph numbering but carries nothing that says what any glyph draws: no 'cmap', no glyph names. A composite font's CIDs then address glyphs whose characters only the face's published order states, and readers such as Acrobat carry the same knowledge for the same reason.
+// The glyph order of the core faces producers most often embed (the Arial, Times New Roman and Courier New families, Century Schoolbook, and Cambria Math for equations), for a program that keeps a face's own glyph numbering but carries nothing that says what any glyph draws: no 'cmap', no glyph names. A composite font's CIDs then address glyphs whose characters only the face's published order states, and readers such as Acrobat carry the same knowledge for the same reason.
 //
 // Knowing the order by the face's name alone would be a guess the first time a subsetter renumbered the glyphs, a producer embedded another face under that name, or a release of the face moved one glyph. So each glyph is accepted only where the program's own advance width for it equals the face's (in the same units per em), which every one of those cases breaks: a renumbered or foreign program puts other widths at those glyph ids, and a glyph a release redrew to a different width stops matching. Compared across two releases of each of these faces, a few glyph ids per face changed advance width and every other glyph kept both its id and its width, so the check refuses those few and costs nothing else.
 //
@@ -120,6 +120,7 @@ const CORE_FACE_BY_SPELLING: ReadonlyMap<string, string> = new Map([
   ["centuryschoolbookbold", "CenturySchoolbook-Bold"],
   ["centuryschoolbookitalic", "CenturySchoolbook-Italic"],
   ["centuryschoolbookbolditalic", "CenturySchoolbook-BoldItalic"],
+  ["cambriamath", "CambriaMath"],
 ]);
 
 const ZERO_CODE = 48; // "0"
