@@ -754,7 +754,8 @@ function buildCompositeFont(
       glyphCount++;
       const cid = ((codes[i] ?? 0) << BITS_PER_BYTE) | (codes[i + 1] ?? 0);
       const mapped = correctionsOf().get(cid) ?? toUnicode?.lookup(cid);
-      if (mapped !== undefined) {
+      // A destination of U+FFFD is the CMap saying it does not know what the glyph draws (a producer writes it for a maths face's size variants), so it is read as no mapping and the program is asked. Only a composite font does this: a simple font's fallbacks ask its encoding's glyph names before its program, and the name of a code's slot says nothing more than the CMap that disowned it.
+      if (mapped !== undefined && mapped !== REPLACEMENT_CHARACTER) {
         out += symbolFontText(mapped);
         continue;
       }
