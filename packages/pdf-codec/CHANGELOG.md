@@ -1,3 +1,9 @@
+## [5.10.6](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.5...pdf-codec%405.10.6) (2026-12-01)
+
+### Bug Fixes
+
+* **pdf-codec:** read a Cambria Math delimiter its ToUnicode maps to U+FFFD ([2cf38b9](https://github.com/ExaDev/documents.js/commit/2cf38b90a1f111c0607b0327c829ee792611dddb)), closes [#1858](https://github.com/ExaDev/documents.js/issues/1858)
+
 ## [5.10.5](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.4...pdf-codec%405.10.5) (2026-12-01)
 
 ### Bug Fixes
