@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Regenerates src/glyph-data/core-font-glyph-orders.ts: the glyph id -> text order and the advance widths of each core face listed below, read from installed copies of those faces.
 //
-// Run with `node scripts/generate-core-font-glyph-orders.mjs <font directory>...` after `pnpm build` (it reads the sfnt tables through this package's own dist/ readers). Every .ttf file in the given directories is read, and for each face below the file with the highest 'head' fontRevision wins, so the data covers the most glyphs any installed release numbers. Not part of `pnpm build`/`pnpm test`; the generated module is committed like the src/assets/ font modules. It lives in src/glyph-data/ rather than src/assets/ because the read path needs it, and src/read-graph.test.ts keeps every src/assets/ module (the write path's font binaries) out of the read path's module graph. The faces themselves are not vendored and nothing of their outlines is copied: what is recorded is the order in which each face numbers its glyphs, what each glyph draws, and each glyph's advance width (from its 'hmtx' table), the same kind of metric data the standard-14 AFM tables in src/afm-widths.ts hold.
+// Run with `node scripts/generate-core-font-glyph-orders.mjs <font directory>...` after `pnpm build` (it reads the sfnt tables through this package's own dist/ readers). Every .ttf file and every face of every .ttc collection in the given directories is read, and for each face below the file with the highest 'head' fontRevision wins, so the data covers the most glyphs any installed release numbers. Not part of `pnpm build`/`pnpm test`; the generated module is committed like the src/assets/ font modules. It lives in src/glyph-data/ rather than src/assets/ because the read path needs it, and src/read-graph.test.ts keeps every src/assets/ module (the write path's font binaries) out of the read path's module graph. The faces themselves are not vendored and nothing of their outlines is copied: what is recorded is the order in which each face numbers its glyphs, what each glyph draws, and each glyph's advance width (from its 'hmtx' table), the same kind of metric data the standard-14 AFM tables in src/afm-widths.ts hold.
 //
-// What a glyph draws comes from the face's own tables. A glyph the Windows Unicode 'cmap' subtable reaches records the lowest code point reaching it outside the private-use areas (U+0020 rather than U+00A0 for the space glyph), since every code point a face maps to one glyph is a reading of that glyph. A glyph no code point reaches but a 'GSUB' ligature substitution produces records the text of its components (the "ffi" ligature, f f i), when every component draws known text and every substitution producing the glyph agrees. Any other glyph records nothing.
+// What a glyph draws comes from the face's own tables. A glyph the Windows Unicode 'cmap' subtable reaches (the full-repertoire one, encoding 10, where the face has it, else the BMP one) records the lowest code point reaching it outside the private-use areas (U+0020 rather than U+00A0 for the space glyph), since every code point a face maps to one glyph is a reading of that glyph. A glyph no code point reaches but 'GSUB' substitutions produce records the text they substitute it for, when every substitution producing the glyph agrees on that text: a ligature substitution gives the text of its components (the "ffi" ligature, f f i), and a single or alternate substitution the text of the glyph it replaces (a maths face's script-size variant of an italic letter draws that letter). Any other glyph records nothing.
 //
 // Binary layout, before raw DEFLATE (fflate's deflateSync, RFC 1951) and base64: a uint16 face count, then per face a uint8 name length, the PostScript name in ASCII, a uint16 unitsPerEm, a uint16 glyph count, and per glyph a uint8 code point count n, n uint24 code points, and a uint16 advance width, all big-endian. src/core-font-glyph-orders.ts reads it.
 
@@ -20,7 +20,7 @@ const { readCmapSubtables } = await load('cmap-table');
 const { parseHmtx } = await load('hmtx-table');
 const { parseHead, parseName } = await load('font-tables');
 
-// The faces producers commonly embed as composite subsets that keep the face's own glyph numbering while dropping 'cmap' and 'post', or convert to CFF subsets naming each glyph by its id in the face (Century Schoolbook, the face of many standards documents distilled from Word). A reader applies a face's order to a glyph only where the embedded program's advance width for that glyph equals the one recorded here (see src/core-font-glyph-orders.ts).
+// The faces producers commonly embed as composite subsets that keep the face's own glyph numbering while dropping 'cmap' and 'post' (Word's equations embed Cambria Math that way), or convert to CFF subsets naming each glyph by its id in the face (Century Schoolbook, the face of many standards documents distilled from Word). A reader applies a face's order to a glyph only where the embedded program's advance width for that glyph equals the one recorded here (see src/core-font-glyph-orders.ts).
 const FACES = [
   'ArialMT',
   'Arial-BoldMT',
@@ -38,6 +38,7 @@ const FACES = [
   'CenturySchoolbook-Bold',
   'CenturySchoolbook-Italic',
   'CenturySchoolbook-BoldItalic',
+  'CambriaMath',
 ];
 
 const directories = process.argv.slice(2);
@@ -49,23 +50,50 @@ if (directories.length === 0) {
 const isPrivateUse = (cp) => (cp >= 0xe000 && cp <= 0xf8ff) || (cp >= 0xf0000 && cp <= 0x10fffd);
 const WINDOWS_PLATFORM = 3;
 const WINDOWS_UNICODE_BMP = 1;
+const WINDOWS_UNICODE_FULL = 10;
 const MAXP_NUM_GLYPHS_OFFSET = 4;
 const HEAD_FONT_REVISION_OFFSET = 4;
 const FIXED_16_16 = 65536;
 
+// The faces a font file holds: the one sfnt of a .ttf, or each face of a TrueType collection, whose 'ttcf' header lists the offset of each face's table directory (ISO/IEC 14496-22 clause 5.6). A collection's table offsets count from the start of the file, so each face is read as the file's bytes with that face's table directory.
+const TTC_TAG = 0x74746366; // 'ttcf'
+const TTC_FACE_COUNT_OFFSET = 8;
+const TTC_FIRST_FACE_OFFSET = 12;
+const TABLE_DIRECTORY_HEADER_SIZE = 12;
+const TABLE_RECORD_SIZE = 16;
+function facesOf(bytes) {
+  if (u32(bytes, 0) !== TTC_TAG) {
+    const font = parseSfnt(bytes);
+    return font === undefined ? [] : [font];
+  }
+  const faces = [];
+  for (let face = 0; face < u32(bytes, TTC_FACE_COUNT_OFFSET); face++) {
+    const at = u32(bytes, TTC_FIRST_FACE_OFFSET + face * 4);
+    const directorySize = TABLE_DIRECTORY_HEADER_SIZE + u16(bytes, at + 4) * TABLE_RECORD_SIZE;
+    const view = bytes.slice();
+    view.set(bytes.subarray(at, at + directorySize), 0);
+    const font = parseSfnt(view);
+    if (font !== undefined) {
+      faces.push(font);
+    }
+  }
+  return faces;
+}
+
 // The newest installed release of each face, keyed by PostScript name.
 const newest = new Map();
 for (const directory of directories) {
-  for (const file of readdirSync(directory).filter((name) => name.toLowerCase().endsWith('.ttf'))) {
+  for (const file of readdirSync(directory).filter((name) => /\.tt[fc]$/iu.test(name))) {
     const path = join(directory, file);
-    const font = parseSfnt(new Uint8Array(readFileSync(path)));
-    const name = font === undefined ? undefined : parseName(font)?.postScriptName;
-    if (!FACES.includes(name)) {
-      continue;
-    }
-    const revision = u32(sfntTableBytes(font, 'head'), HEAD_FONT_REVISION_OFFSET) / FIXED_16_16;
-    if ((newest.get(name)?.revision ?? -1) < revision) {
-      newest.set(name, { path, font, revision });
+    for (const font of facesOf(new Uint8Array(readFileSync(path)))) {
+      const name = parseName(font)?.postScriptName;
+      if (!FACES.includes(name)) {
+        continue;
+      }
+      const revision = u32(sfntTableBytes(font, 'head'), HEAD_FONT_REVISION_OFFSET) / FIXED_16_16;
+      if ((newest.get(name)?.revision ?? -1) < revision) {
+        newest.set(name, { path, font, revision });
+      }
     }
   }
 }
@@ -75,13 +103,14 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-// 'GSUB' ligature substitutions (OpenType 'GSUB' LookupType 4, directly or inside a LookupType 7 extension): ligature glyph -> its component glyphs, every substitution producing a glyph listed.
-function ligatures(font) {
+// 'GSUB' substitutions (OpenType 'GSUB' LookupTypes 1, 3 and 4, directly or inside a LookupType 7 extension): each glyph a substitution produces -> the glyphs it replaces, every substitution producing the glyph listed. A ligature replaces its component glyphs, a single or alternate substitution one glyph.
+function substitutions(font) {
   const gsub = sfntTableBytes(font, 'GSUB');
   const found = new Map();
   if (gsub === undefined) {
     return found;
   }
+  const add = (glyph, replaced) => found.set(glyph, [...(found.get(glyph) ?? []), replaced]);
   const coverageGlyphs = (at) => {
     const format = u16(gsub, at);
     const count = u16(gsub, at + 2);
@@ -110,21 +139,39 @@ function ligatures(font) {
         for (let c = 1; c < u16(gsub, ligature + 2); c++) {
           components.push(u16(gsub, ligature + 2 + c * 2));
         }
-        found.set(glyph, [...(found.get(glyph) ?? []), components]);
+        add(glyph, components);
       }
     }
   };
+  const readSingleSubtable = (at) => {
+    const format = u16(gsub, at);
+    const sources = coverageGlyphs(at + u16(gsub, at + 2));
+    sources.forEach((source, i) => {
+      add(format === 1 ? (source + u16(gsub, at + 4)) & 0xffff : u16(gsub, at + 6 + i * 2), [source]);
+    });
+  };
+  const readAlternateSubtable = (at) => {
+    const sources = coverageGlyphs(at + u16(gsub, at + 2));
+    sources.forEach((source, i) => {
+      const set = at + u16(gsub, at + 6 + i * 2);
+      for (let a = 0; a < u16(gsub, set); a++) {
+        add(u16(gsub, set + 2 + a * 2), [source]);
+      }
+    });
+  };
+  const readers = new Map([
+    [1, readSingleSubtable],
+    [3, readAlternateSubtable],
+    [4, readLigatureSubtable],
+  ]);
   const lookupList = u16(gsub, 8);
   for (let i = 0; i < u16(gsub, lookupList); i++) {
     const lookup = lookupList + u16(gsub, lookupList + 2 + i * 2);
     const type = u16(gsub, lookup);
     for (let s = 0; s < u16(gsub, lookup + 4); s++) {
       const subtable = lookup + u16(gsub, lookup + 6 + s * 2);
-      if (type === 4) {
-        readLigatureSubtable(subtable);
-      } else if (type === 7 && u16(gsub, subtable + 2) === 4) {
-        readLigatureSubtable(subtable + u32(gsub, subtable + 4));
-      }
+      const extended = type === 7 ? u16(gsub, subtable + 2) : undefined;
+      readers.get(extended ?? type)?.(extended === undefined ? subtable : subtable + u32(gsub, subtable + 4));
     }
   }
   return found;
@@ -137,7 +184,9 @@ for (const name of FACES) {
   const { path, font, revision } = newest.get(name);
   const unitsPerEm = parseHead(font).unitsPerEm;
   const glyphCount = u16(sfntTableBytes(font, 'maxp'), MAXP_NUM_GLYPHS_OFFSET);
-  const unicode = readCmapSubtables(font).find((s) => s.platformId === WINDOWS_PLATFORM && s.encodingId === WINDOWS_UNICODE_BMP);
+  // The full-repertoire subtable where the face has one, since it alone reaches characters outside the Basic Multilingual Plane (Cambria Math's mathematical alphanumerics); it maps every BMP character the BMP subtable does.
+  const windowsUnicode = (encodingId) => readCmapSubtables(font).find((s) => s.platformId === WINDOWS_PLATFORM && s.encodingId === encodingId);
+  const unicode = windowsUnicode(WINDOWS_UNICODE_FULL) ?? windowsUnicode(WINDOWS_UNICODE_BMP);
   const textOf = new Map();
   unicode.forEachMapping((codePoint, glyphId) => {
     if (isPrivateUse(codePoint)) {
@@ -149,8 +198,8 @@ for (const name of FACES) {
     }
   });
   const fromCmap = textOf.size;
-  // A ligature of ligatures resolves once its components have, so this repeats until a pass resolves nothing new.
-  const pending = ligatures(font);
+  // A substitution of a substituted glyph resolves once the glyph it replaces has, so this repeats until a pass resolves nothing new.
+  const pending = substitutions(font);
   for (let resolved = true; resolved; ) {
     resolved = false;
     for (const [glyph, sequences] of pending) {
@@ -177,7 +226,7 @@ for (const name of FACES) {
     const advance = hmtx.advanceWidth(glyphId);
     push([codePoints.length, ...codePoints.flatMap((cp) => [cp >> 16, (cp >> 8) & 0xff, cp & 0xff]), advance >> 8, advance & 0xff]);
   }
-  console.log(`${name}: revision ${revision.toFixed(2)} from ${path}, ${glyphCount} glyphs, ${fromCmap} from 'cmap', ${textOf.size - fromCmap} from ligatures`);
+  console.log(`${name}: revision ${revision.toFixed(2)} from ${path}, ${glyphCount} glyphs, ${fromCmap} from 'cmap', ${textOf.size - fromCmap} from substitutions`);
 }
 
 const raw = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));

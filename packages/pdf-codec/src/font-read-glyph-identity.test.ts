@@ -199,6 +199,23 @@ describe("a composite font whose embedded TrueType program has neither 'cmap' no
     });
     expect(pageText(pdf)).toBe("X0");
   });
+
+  it("reads a Cambria Math subset's mathematical letters, and a script-size variant as the letter it varies", () => {
+    // Cambria Math numbers the mathematical italic 𝑅 and 𝑒 (U+1D445, U+1D452) 1844 and 1857, reached through its full-repertoire 'cmap' subtable, and the variant of 𝑒 its 'GSUB' substitutes in script sizes 3032, which no code point reaches; the advance widths are the face's own on its 2048-unit grid.
+    const pdf = compositeFontProgramPdf({
+      baseFont: "ABCDEF+CambriaMath",
+      program: namelessProgram({
+        postScriptName: "ABCDEF+CambriaMath",
+        advances: new Map([
+          [1844, 1305],
+          [1857, 1016],
+          [3032, 1111],
+        ]),
+      }),
+      cids: [1844, 1857, 3032],
+    });
+    expect(pageText(pdf)).toBe("\u{1D445}\u{1D452}\u{1D452}");
+  });
 });
 
 describe("a composite font with a /CIDToGIDMap stream", () => {
