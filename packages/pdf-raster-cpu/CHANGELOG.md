@@ -1,3 +1,10 @@
+## [1.0.124](https://github.com/ExaDev/documents.js/compare/pdf-raster-cpu%401.0.123...pdf-raster-cpu%401.0.124) (2026-12-01)
+
+
+### Dependencies
+
+- Updated pdf-codec to 5.10.5
+
 ## [1.0.123](https://github.com/ExaDev/documents.js/compare/pdf-raster-cpu%401.0.122...pdf-raster-cpu%401.0.123) (2026-12-01)
 
 

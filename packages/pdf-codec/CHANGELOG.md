@@ -1,3 +1,14 @@
+## [5.10.5](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.4...pdf-codec%405.10.5) (2026-12-01)
+
+### Bug Fixes
+
+* **pdf-codec:** carry Cambria Math's glyph order ([8dcda61](https://github.com/ExaDev/documents.js/commit/8dcda618d7634ee81c8a05cdd2f4e26dd63fc504))
+* **pdf-codec:** read a glyph its ToUnicode gives another glyph's character as the face draws it ([271eea0](https://github.com/ExaDev/documents.js/commit/271eea0728a91e65c69214ca5578356fa067f3f3)), closes [#1863](https://github.com/ExaDev/documents.js/issues/1863)
+
+### Code Refactoring
+
+* **pdf-codec:** move the CID-to-glyph lookup into its own module ([ba11afa](https://github.com/ExaDev/documents.js/commit/ba11afa6186552eb411f3670c18e5b6b01674f85))
+
 ## [5.10.4](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.3...pdf-codec%405.10.4) (2026-12-01)
 
 ### Bug Fixes
