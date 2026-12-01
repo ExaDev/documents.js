@@ -18,6 +18,7 @@ import { styleFromBaseFontName } from "./font-style";
 import { coreFaceTextsOfDifferences } from "./core-face-differences";
 import { glyphNameToUnicode } from "./glyph-names";
 import { symbolFontOf, symbolFontTextReader } from "./symbol-font-private-use";
+import { lazyToUnicodeFaceCorrections } from "./tounicode-face-corrections";
 import { cidToGlyphId } from "./cid-to-glyph-id";
 import {
   programDigest,
@@ -734,6 +735,17 @@ function buildCompositeFont(
       ? lazyFontProgram(descriptor, baseFont, context)
       : undefined;
 
+  const correctionsOf = lazyToUnicodeFaceCorrections(
+    baseFont,
+    toUnicode,
+    (cid) => {
+      const glyphId = glyphIdOf?.(cid);
+      return glyphId === undefined
+        ? undefined
+        : programEncoding?.()?.glyphIdToUnicode(glyphId);
+    },
+  );
+
   const decodeToUnicode = (codes: Uint8Array<ArrayBuffer>): string => {
     let out = "";
     let glyphCount = 0;
@@ -741,7 +753,7 @@ function buildCompositeFont(
     for (let i = 0; i + 1 < codes.length; i += 2) {
       glyphCount++;
       const cid = ((codes[i] ?? 0) << BITS_PER_BYTE) | (codes[i + 1] ?? 0);
-      const mapped = toUnicode?.lookup(cid);
+      const mapped = correctionsOf().get(cid) ?? toUnicode?.lookup(cid);
       if (mapped !== undefined) {
         out += symbolFontText(mapped);
         continue;
