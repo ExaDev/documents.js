@@ -36,16 +36,24 @@ describe("coreFaceNameOfFontName", () => {
     ["CourierNewPS-BoldItalicMT", "CourierNewPS-BoldItalicMT"],
     ["LHMEIK+CenturySchoolbook-Bold", "CenturySchoolbook-Bold"],
     ["CenturySchoolbook,Italic", "CenturySchoolbook-Italic"],
+    ["XWHPVB+CenturySchoolbook-OV-DZCAPC", "CenturySchoolbook"],
+    ["XWHPVB+CenturySchoolbook-Italic-OV-SADAPC", "CenturySchoolbook-Italic"],
+    ["XWHPVB+CenturySchoolbook-OV-OADAPC,Italic", "CenturySchoolbook-Italic"],
+    ["XWHPVB+TimesNewRomanPS-BoldMT-OV-RZCAPC", "TimesNewRomanPS-BoldMT"],
   ])("reads %s as %s", (fontName, face) => {
     expect(coreFaceNameOfFontName(fontName)).toBe(face);
   });
 
-  it.each(["Helvetica", "Symbol092", "Calibri", "TT12A7o00"])(
-    "reads %s as no core face",
-    (fontName) => {
-      expect(coreFaceNameOfFontName(fontName)).toBeUndefined();
-    },
-  );
+  it.each([
+    "Helvetica",
+    "Symbol092",
+    "Calibri",
+    "TT12A7o00",
+    "CenturySchoolbook-OV-DZCAP",
+    "CenturySchoolbook-OV-DZCAPC-Extra",
+  ])("reads %s as no core face", (fontName) => {
+    expect(coreFaceNameOfFontName(fontName)).toBeUndefined();
+  });
 });
 
 describe("coreFaceTextsOfNumberedGlyphs", () => {

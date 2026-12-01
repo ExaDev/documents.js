@@ -161,12 +161,16 @@ export function withoutTrailingNumber(name: string): string {
 }
 
 /**
- * The PostScript name of the core face a font name spells, or `undefined` when it spells none: `TimesNewRoman` and `Times.New.Roman.Bold092` are `TimesNewRomanPSMT` and `TimesNewRomanPS-BoldMT`. A spelling is only a candidate: the glyph order is accepted per glyph, against the font dictionary's own widths (`coreFaceTextOfNumberedGlyph`).
+ * The PostScript name of the core face a font name spells, or `undefined` when it spells none: `TimesNewRoman` and `Times.New.Roman.Bold092` are `TimesNewRomanPSMT` and `TimesNewRomanPS-BoldMT`. A variant tag of `-OV-` and six capital letters, which some producers put after the face's name and before any `,Style` suffix (`CenturySchoolbook-OV-DZCAPC`, `CenturySchoolbook-OV-OADAPC,Italic`), is looked past, as `symbolFontOf` looks past it on a Symbol font; one anywhere else, or of other than six capitals, leaves the name spelling no face. A spelling is only a candidate: the glyph order is accepted per glyph, against the font dictionary's own widths (`coreFaceTextOfNumberedGlyph`).
  * @param fontName - A `/BaseFont` name, with or without its subset tag.
  * @returns The face's PostScript name, or `undefined`.
  */
 export function coreFaceNameOfFontName(fontName: string): string | undefined {
-  const spelled = withoutTrailingNumber(fontName.replace(/^[A-Z]{6}\+/u, ""))
+  // Declared here rather than at module scope so it is ordinary executable code a test of this function distinguishes (see `ignoreStatic` in ../../stryker.shared.ts).
+  const variantTag = /-OV-[A-Z]{6}(?=,|$)/u;
+  const spelled = withoutTrailingNumber(
+    fontName.replace(/^[A-Z]{6}\+/u, "").replace(variantTag, ""),
+  )
     .replace(/[^A-Za-z]/gu, "")
     .toLowerCase();
   return CORE_FACE_BY_SPELLING.get(spelled);
