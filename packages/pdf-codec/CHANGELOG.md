@@ -1,3 +1,9 @@
+## [5.10.4](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.3...pdf-codec%405.10.4) (2026-12-01)
+
+### Bug Fixes
+
+* **pdf-codec:** read a core face whose name carries an -OV- variant tag ([2054262](https://github.com/ExaDev/documents.js/commit/205426275853f65c9a1a2837412ea43ffbcbd38b))
+
 ## [5.10.3](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.2...pdf-codec%405.10.3) (2026-11-30)
 
 ### Bug Fixes

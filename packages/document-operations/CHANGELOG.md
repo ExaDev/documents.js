@@ -1,3 +1,12 @@
+## [1.1.244](https://github.com/ExaDev/documents.js/compare/document-operations%401.1.243...document-operations%401.1.244) (2026-12-01)
+
+
+### Dependencies
+
+- Updated document-outline.js to 3.10.90
+- Updated documents.js to 14.12.9
+- Updated document-compute.js to 1.6.191
+
 ## [1.1.243](https://github.com/ExaDev/documents.js/compare/document-operations%401.1.242...document-operations%401.1.243) (2026-11-30)
 
 
