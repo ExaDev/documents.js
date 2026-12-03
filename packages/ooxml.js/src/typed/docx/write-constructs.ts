@@ -192,15 +192,14 @@ export function buildFlowItems(
       const constructChildren = pendingPageBreak
         ? [pageBreakItem, ...item.children]
         : item.children;
-      nodes.push(
-        ...buildConstructNodes(
-          item.descriptor,
-          constructChildren,
-          state,
-          deleted,
-          provenance,
-        ),
-      );
+      for (const pushed of buildConstructNodes(
+        item.descriptor,
+        constructChildren,
+        state,
+        deleted,
+        provenance,
+      ))
+        nodes.push(pushed);
       pendingPageBreak = false;
       lastParagraph = undefined;
       availableImageRuns = [];

@@ -497,11 +497,12 @@ function buildDocumentPart(
       headerFooterRelIdByPath,
     );
     if (index === sections.length - 1) {
-      bodyChildren.push(...nodes, buildSectionProperties(section, references));
+      for (const pushed of nodes) bodyChildren.push(pushed);
+      bodyChildren.push(buildSectionProperties(section, references));
       return;
     }
     attachSectionBreak({ nodes }, section, references);
-    bodyChildren.push(...nodes);
+    for (const pushed of nodes) bodyChildren.push(pushed);
   });
   const root = el(
     "w:document",

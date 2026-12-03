@@ -332,7 +332,8 @@ export function collectParagraph(
   }
   // The pageBreak block above sits outside every extent recorded here: it is the paragraph's own w:pageBreakBefore rendered as a preceding block, not part of any construct that brackets the paragraph. A mid-run page-type w:br produces its own pageBreak block too, spliced between the two ContentParagraph halves readParagraphBlocks returns for it — see that function's own doc comment. The lifted media blocks readParagraphBlocks now appends sit INSIDE the extent, exactly where the separate push below used to place them.
   const paragraphIndex = state.blocks.length;
-  state.blocks.push(...readParagraphBlocks(paragraph, ctx, paragraphDeleted));
+  for (const pushed of readParagraphBlocks(paragraph, ctx, paragraphDeleted))
+    state.blocks.push(pushed);
   const endIndex = state.blocks.length;
 
   if (tracked !== undefined) {

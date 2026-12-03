@@ -646,7 +646,7 @@ export function buildXlsxPackageFromContent(
     const drawing = buildSheetDrawing(sheet, drawingCounters);
     if (drawing !== undefined) {
       drawingSheetIndices.push(index);
-      chartPartNames.push(...drawing.chartPartNames);
+      for (const pushed of drawing.chartPartNames) chartPartNames.push(pushed);
       for (const format of drawing.usedImageFormats) {
         usedImageFormats.add(format);
       }
