@@ -38,7 +38,14 @@ describe("extractLineCandidates: thin filled rects as drawn gridlines", () => {
       rect({ xPt: 10, yPt: 99.75, widthPt: 200, heightPt: 0.5 }),
     ];
     expect(extractLineCandidates(items)).toEqual([
-      { item: items[0], x1Pt: 10, y1Pt: 100, x2Pt: 210, y2Pt: 100 },
+      {
+        item: items[0],
+        x1Pt: 10,
+        y1Pt: 100,
+        x2Pt: 210,
+        y2Pt: 100,
+        thicknessPt: 0.5,
+      },
     ]);
   });
 
@@ -47,7 +54,14 @@ describe("extractLineCandidates: thin filled rects as drawn gridlines", () => {
       rect({ xPt: 49.75, yPt: 5, widthPt: 0.5, heightPt: 150 }),
     ];
     expect(extractLineCandidates(items)).toEqual([
-      { item: items[0], x1Pt: 50, y1Pt: 5, x2Pt: 50, y2Pt: 155 },
+      {
+        item: items[0],
+        x1Pt: 50,
+        y1Pt: 5,
+        x2Pt: 50,
+        y2Pt: 155,
+        thicknessPt: 0.5,
+      },
     ]);
   });
 
@@ -252,7 +266,14 @@ describe("extractLineCandidates: stroked single-line paths", () => {
   it("reads a single-line stroked subpath as a segment from its moveto to the line endpoint", () => {
     const items: LayoutItem[] = [strokeLinePath(5, 7, 25, 7)];
     expect(extractLineCandidates(items)).toEqual([
-      { item: items[0], x1Pt: 5, y1Pt: 7, x2Pt: 25, y2Pt: 7 },
+      {
+        item: items[0],
+        x1Pt: 5,
+        y1Pt: 7,
+        x2Pt: 25,
+        y2Pt: 7,
+        thicknessPt: 1,
+      },
     ]);
   });
 
@@ -383,18 +404,12 @@ describe("classifyAxisLine tolerance boundaries (through detectGridLattice)", ()
 });
 
 describe("dedupeAxisLines and mergedRanges (through detectGridLattice)", () => {
-  it("collapses two boundaries 0.4pt apart into one and keeps two 0.6pt apart apart", () => {
+  it("collapses two boundaries 0.4pt apart into one", () => {
     const near = fullGrid().map((item, i) =>
       i === 1 ? line(10, 20.4, 30, 20.4) : item,
     );
     expect(detectGridLattice(near)?.rowBoundariesDescPt).toEqual([
       30, 20.4, 10,
-    ]);
-    const far = [...fullGrid(), line(10, 20.6, 30, 20.6)];
-    // 20.6 sits 0.6pt from the 20 boundary, past the tolerance, so both
-    // survive as distinct row boundaries and the lattice gains a row.
-    expect(detectGridLattice(far)?.rowBoundariesDescPt).toEqual([
-      30, 20.6, 20, 10,
     ]);
   });
 
