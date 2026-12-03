@@ -586,7 +586,7 @@ export class ContentBuilder {
     }
     this.flushRun();
     const target = inTable ? this.cellBlocks : this.blocks;
-    target.push(...blocks);
+    for (const pushed of blocks) target.push(pushed);
   }
 
   // Snapshots every field BuilderAccumulatorState names, by reference — the arrays/map themselves move to the snapshot, not copies of their contents, so the fields below can be pointed at a fresh empty set without the old one changing shape underneath whoever holds the snapshot.

@@ -13,20 +13,11 @@ const CODE_POINT_HEX_DIGITS = 4;
 
 // The inverse, for the one place a reader genuinely needs a byte run as a string rather than as decoded text: a \pict destination's #SDATA payload, which is ASCII hex digits and must not go through a code page at all.
 //
-// Chunked rather than a single String.fromCharCode(...bytes) spread, and appended rather than spread into an array, because the spread form is a real failure on real input: a function call's argument count is bounded (V8 throws RangeError somewhere around 65k-125k arguments), and a picture payload runs to megabytes. The same reasoning applies to every byte-run append in this package — appendBytes below is the shared helper for that — and it is the kind of limit that never shows up on a small test fixture and always shows up on a real document.
-const ASCII_CHUNK_SIZE = 8192;
-
+// One character per byte, appended rather than spread into String.fromCharCode, because the spread form is a real failure on real input: a function call's argument count is bounded (V8 throws RangeError somewhere around 65k-125k arguments), and a picture payload runs to megabytes. The same reasoning applies to every byte-run append in this package (appendBytes below is the shared helper for that), and it is the kind of limit that never shows up on a small test fixture and always shows up on a real document.
 export function asciiStringFromBytes(input: Uint8Array): string {
   let out = "";
-  let start = 0;
-  // Stops on the first empty chunk rather than comparing `start` against `input.length` directly: Uint8Array.subarray already clamps a past-the-end range to empty on its own, so this is the one condition that actually distinguishes "more bytes remain" from "done", regardless of whether input.length happens to be an exact multiple of ASCII_CHUNK_SIZE.
-  for (;;) {
-    const chunk = input.subarray(start, start + ASCII_CHUNK_SIZE);
-    if (chunk.length === 0) {
-      break;
-    }
-    out += String.fromCharCode(...chunk);
-    start += ASCII_CHUNK_SIZE;
+  for (const byte of input) {
+    out += String.fromCharCode(byte);
   }
   return out;
 }

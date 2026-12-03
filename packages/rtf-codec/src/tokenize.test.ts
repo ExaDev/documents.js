@@ -9,7 +9,7 @@ function textOf(token: RtfToken | undefined): string {
   if (token?.kind !== "text") {
     throw new Error(`expected a text token, got ${token?.kind ?? "nothing"}`);
   }
-  return String.fromCharCode(...token.bytes);
+  return Array.from(token.bytes, (unit) => String.fromCharCode(unit)).join("");
 }
 
 describe("control word tokenization", () => {
