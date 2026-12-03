@@ -124,7 +124,10 @@ export function writeExObjListContainer(
   if (embeds.length === 0) {
     return undefined;
   }
-  const seed = Math.max(...embeds.map((embed) => embed.exObjId)) + 1;
+  const seed =
+    embeds
+      .map((embed) => embed.exObjId)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity) + 1;
   const exObjListAtom = writeAtom(RT_ExternalObjectListAtom, u32le(seed));
   return writeContainer(RT_ExternalObjectList, [
     exObjListAtom,

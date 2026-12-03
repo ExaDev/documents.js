@@ -402,11 +402,12 @@ function writeTableGroup(
     pointsToMasterUnits(column.widthPt),
   );
   // Seeded at 1 so even a table with no rows and no declared widths derives a one-column grid rather than an empty one.
-  const cellCount = Math.max(
-    1,
-    ...table.rows.map((row) => row.cells.length),
-    declaredWidths.length,
-  );
+  const cellCount = table.rows
+    .map((row) => row.cells.length)
+    .reduce(
+      (greatest, value) => Math.max(greatest, value),
+      Math.max(1, declaredWidths.length),
+    );
   const lastDeclared = declaredWidths.at(-1);
   const equalShare = Math.max(
     1,
