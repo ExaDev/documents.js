@@ -241,8 +241,12 @@ export function findCut(
   if (isRowAlignedGrid(bands)) return undefined;
 
   const bandStats = bands.map((band) => ({
-    min: Math.min(...band.map(minOf)),
-    max: Math.max(...band.map(maxOf)),
+    min: band
+      .map(minOf)
+      .reduce((least, value) => Math.min(least, value), Infinity),
+    max: band
+      .map(maxOf)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity),
     scale: median(band.map((entry) => itemScale(entry.bounds))),
   }));
 
