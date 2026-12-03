@@ -76,22 +76,20 @@ function plainRuns(runs: readonly ContentRun[]): WriteRun[] {
   // A run carrying a hyperlink is the result half of a HYPERLINK field: [MS-DOC] 2.8.25's field characters (0x13/0x14/0x15) around the instruction ` HYPERLINK "<uri>" ` and the visible result, the exact spelling a real producer writes (confirmed against LibreOffice 26.2's own Word 97 export: 0x13, the instruction text, 0x14, the result runs, 0x15).
   const closeField = (): void => {
     if (openUri === undefined) return;
-    output.push(
-      {
-        run: { text: String.fromCharCode(FIELD_BEGIN) },
-        extraGrpprl: FSPEC_GRPPRL,
-      },
-      { run: { text: ` HYPERLINK "${openUri}" ` }, extraGrpprl: [] },
-      {
-        run: { text: String.fromCharCode(FIELD_SEPARATOR) },
-        extraGrpprl: FSPEC_GRPPRL,
-      },
-      ...field,
-      {
-        run: { text: String.fromCharCode(FIELD_END) },
-        extraGrpprl: FSPEC_GRPPRL,
-      },
-    );
+    output.push({
+      run: { text: String.fromCharCode(FIELD_BEGIN) },
+      extraGrpprl: FSPEC_GRPPRL,
+    });
+    output.push({ run: { text: ` HYPERLINK "${openUri}" ` }, extraGrpprl: [] });
+    output.push({
+      run: { text: String.fromCharCode(FIELD_SEPARATOR) },
+      extraGrpprl: FSPEC_GRPPRL,
+    });
+    for (const value of field) output.push(value);
+    output.push({
+      run: { text: String.fromCharCode(FIELD_END) },
+      extraGrpprl: FSPEC_GRPPRL,
+    });
   };
   for (const run of runs) {
     if (run.hyperlink !== openUri) {
@@ -146,11 +144,9 @@ function pushSprm(
   opcode: number,
   operand: readonly number[],
 ): void {
-  sink.bytes.push(
-    opcode & U8_MASK,
-    (opcode >> BITS_PER_BYTE) & U8_MASK,
-    ...operand,
-  );
+  sink.bytes.push(opcode & U8_MASK);
+  sink.bytes.push((opcode >> BITS_PER_BYTE) & U8_MASK);
+  for (const value of operand) sink.bytes.push(value);
 }
 
 function inTableGrpprl(): number[] {
@@ -168,9 +164,13 @@ function rowMarkExtraGrpprl(
 ): number[] {
   const bytes = inTableGrpprl();
   pushSprm({ bytes }, SPRM_P_F_TTP, [0x01]);
-  bytes.push(
-    ...encodeTableRowGrpprl(boundaries, cellsToWrite, heightPt, isHeader),
-  );
+  for (const value of encodeTableRowGrpprl(
+    boundaries,
+    cellsToWrite,
+    heightPt,
+    isHeader,
+  ))
+    bytes.push(value);
   return bytes;
 }
 
@@ -343,7 +343,8 @@ function flattenRow(
     const subSpans = splitAtLostBoundaries(startColumn, span, lostBoundaries);
     subSpans.forEach((subSpan, subIndex) => {
       // Writing `blocks` here for every subIndex rather than just the first could never be observed through any round trip either: logicalCellsForRow (table/read.ts) skips a physical cell whose own horzMerge === HORZ_MERGE_CONTINUATION entirely — its own `blocks` field is never even read, let alone surfaced — so a lost-boundary continuation sub-cell's own real content, however much of it there was, is discarded exactly as the decoration comment just below states for its borders and background.
-      paragraphs.push(...cellParagraphs(subIndex === 0 ? blocks : []));
+      for (const value of cellParagraphs(subIndex === 0 ? blocks : []))
+        paragraphs.push(value);
       // A vertical-merge continuation states no decoration of its own: [MS-DOC] renders the anchor's, and table/read.ts drops a continuation's own on the way in for the same reason, so writing this cell's (typically absent) background/borders would be inventing a fact the round trip cannot preserve. A lost-boundary continuation sub-cell (subIndex > 0) is the identical case one level down: [MS-DOC] 2.9.317's own TCGRF states that a horzMerge continuation cell's "own contents are not rendered", so it carries neither.
       cellsToWrite.push(
         subIndex === 0
@@ -531,7 +532,7 @@ function flattenTable(
       boundaries,
       rowLostBoundariesToApply,
     );
-    output.push(...paragraphs);
+    for (const value of paragraphs) output.push(value);
     output.push(
       rowMarkParagraph(rowBoundariesTwips, cellsToWrite, heightPt, isHeader),
     );
@@ -593,7 +594,8 @@ export function flattenSectionBlocks(
       return;
     }
     if (block.kind === "table") {
-      output.push(...flattenTable(block, blockIndex, onWarning));
+      for (const value of flattenTable(block, blockIndex, onWarning))
+        output.push(value);
       return;
     }
     if (block.kind === "image") {

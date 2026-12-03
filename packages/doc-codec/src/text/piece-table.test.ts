@@ -30,12 +30,10 @@ function clxBytes(options: {
 }): Uint8Array {
   const out: number[] = [];
   for (const grpprl of options.prcs ?? []) {
-    out.push(
-      0x01,
-      grpprl.length & 0xff,
-      (grpprl.length >> 8) & 0xff,
-      ...grpprl,
-    );
+    out.push(0x01);
+    out.push(grpprl.length & 0xff);
+    out.push((grpprl.length >> 8) & 0xff);
+    for (const value of grpprl) out.push(value);
   }
   const plc: number[] = [];
   for (const cp of options.cps) {
@@ -46,15 +44,14 @@ function clxBytes(options: {
       (cp >>> 24) & 0xff,
     );
   }
-  for (const element of options.pcds) plc.push(...element);
-  out.push(
-    0x02,
-    plc.length & 0xff,
-    (plc.length >> 8) & 0xff,
-    (plc.length >> 16) & 0xff,
-    (plc.length >>> 24) & 0xff,
-    ...plc,
-  );
+  for (const element of options.pcds)
+    for (const value of element) plc.push(value);
+  out.push(0x02);
+  out.push(plc.length & 0xff);
+  out.push((plc.length >> 8) & 0xff);
+  out.push((plc.length >> 16) & 0xff);
+  out.push((plc.length >>> 24) & 0xff);
+  for (const value of plc) out.push(value);
   return new Uint8Array(out);
 }
 

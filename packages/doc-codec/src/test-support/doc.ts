@@ -517,7 +517,7 @@ export function buildInlinePictureBytes(
   const picLocationGrpprl: number[] = [0x03, 0x6a]; // sprmCPicLocation, little-endian.
   const operand = new Int32Array([picLocation]);
   const operandBytes = new Uint8Array(operand.buffer);
-  picLocationGrpprl.push(...operandBytes);
+  for (const value of operandBytes) picLocationGrpprl.push(value);
 
   return { dataStreamBytes: out, picLocationGrpprl };
 }
@@ -631,11 +631,9 @@ export function buildStsh(styles: readonly DocStyleSpec[]): Uint8Array {
   ];
   // One LPUpxPapx/LPUpxChpx entry: a 2-byte cbUpx (the payload's own length, excluding padding) followed by the payload, followed by one zero pad byte if that length is odd — [MS-DOC] 2.9.140/2.9.138's own "padded to an even length, but the length in cbUpx MUST NOT include this padding".
   const pushLpUpx = (sink: ByteSink, payload: readonly number[]): void => {
-    sink.bytes.push(
-      payload.length & 0xff,
-      (payload.length >> 8) & 0xff,
-      ...payload,
-    );
+    sink.bytes.push(payload.length & 0xff);
+    sink.bytes.push((payload.length >> 8) & 0xff);
+    for (const value of payload) sink.bytes.push(value);
     if (payload.length % 2 === 1) sink.bytes.push(0);
   };
 
@@ -669,7 +667,9 @@ export function buildStsh(styles: readonly DocStyleSpec[]): Uint8Array {
     } else if (stk === 2) {
       pushLpUpx({ bytes: std }, [...(style.chpxGrpprl ?? [])]);
     }
-    out.push(std.length & 0xff, (std.length >> 8) & 0xff, ...std);
+    out.push(std.length & 0xff);
+    out.push((std.length >> 8) & 0xff);
+    for (const value of std) out.push(value);
     // "LPStd structures are stored on even-byte boundaries, but this length MUST NOT include this padding." No padding byte is ever needed here, though: std's own fixed fields before grLPUpxSw always contribute an even byte count (10 fixed bytes, plus xstzName's own 4 + 2*name.length, itself always even), and pushLpUpx's own cbUpx-plus-payload-plus-conditional-pad is by construction always even too — so std.length is always even, for every style this fixture can produce, regardless of stk or grpprl content.
   });
   return new Uint8Array(out);

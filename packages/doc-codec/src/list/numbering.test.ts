@@ -24,7 +24,7 @@ function i32(value: number): number[] {
 function buildLstf(lsid: number, fSimpleList: boolean): number[] {
   const rgistdPara: number[] = [];
   for (let index = 0; index < 9; index += 1) {
-    rgistdPara.push(...u16(0x0fff));
+    for (const value of u16(0x0fff)) rgistdPara.push(value);
   }
   return [
     ...i32(lsid),
@@ -49,10 +49,11 @@ function buildXst(parts: readonly XstPart[]): {
   const rgbxchNums: number[] = [];
   parts.forEach((part, index) => {
     if (part.placeholderLevel !== undefined) {
-      rgtchar.push(...u16(part.placeholderLevel));
+      for (const value of u16(part.placeholderLevel)) rgtchar.push(value);
       rgbxchNums.push(index + 1);
     } else {
-      rgtchar.push(...u16((part.char ?? " ").charCodeAt(0)));
+      for (const value of u16((part.char ?? " ").charCodeAt(0)))
+        rgtchar.push(value);
     }
   });
   return { bytes: [...u16(parts.length), ...rgtchar], rgbxchNums };

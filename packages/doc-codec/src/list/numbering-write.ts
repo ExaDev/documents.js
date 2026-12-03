@@ -243,7 +243,8 @@ export function buildNumberingTables(
         `numbering definition for ilfo ${ilfo} names levels ${JSON.stringify(levelKeys)}, but [MS-DOC] 2.9.191's own LSTF states either exactly level 0 alone (a simple list) or a dense 0..${MAX_LIST_LEVEL} run of all nine — there is no partial shape to write`,
       );
     }
-    lstfBytes.push(...buildLstfBytes(ilfo, fSimpleList));
+    for (const value of buildLstfBytes(ilfo, fSimpleList))
+      lstfBytes.push(value);
     for (const level of levelKeys) {
       const numberingLevel = definition.levels[String(level)];
       if (numberingLevel === undefined) {
@@ -251,12 +252,13 @@ export function buildNumberingTables(
           "internal defect: buildNumberingTables lost a level its own key list just named",
         );
       }
-      lvlBytes.push(...buildLvlBytes(level, numberingLevel));
+      for (const value of buildLvlBytes(level, numberingLevel))
+        lvlBytes.push(value);
     }
     const lfo = new Array<number>(LFO_SIZE).fill(0);
     writeUint32LE({ bytes: lfo }, 0, ilfo); // lsid — the same value as this list's own ilfo, which is all buildLstfBytes above needs it to link back to (numbering.ts's own readNumberingDefinitions resolves an LFO to its LSTF purely by matching lsid).
     // The rest of LFO_SIZE (offset 4 onward, including clfolvl) stays 0: no rgLfoData entries follow, matching numbering.ts's own reader, which never writes — reads — past rgLfo either.
-    rgLfoBytes.push(...lfo);
+    for (const value of lfo) rgLfoBytes.push(value);
   }
 
   const plfLstHeader: number[] = [];

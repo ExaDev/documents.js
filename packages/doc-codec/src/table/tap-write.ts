@@ -134,14 +134,12 @@ function sameBorder(left: ContentBorder, right: ContentBorder): boolean {
 function setBrcPrls(cell: TableCellToWrite, index: number): number[] {
   const bytes: number[] = [];
   for (const group of exactColorBorderGroups(cell.borders)) {
-    bytes.push(
-      ...le16(SPRM_T_SET_BRC),
-      TABLE_BRC_OPERAND_CB,
-      index,
-      index + 1,
-      group.bordersToApply,
-      ...writeBrc(group.border),
-    );
+    for (const value of le16(SPRM_T_SET_BRC)) bytes.push(value);
+    bytes.push(TABLE_BRC_OPERAND_CB);
+    bytes.push(index);
+    bytes.push(index + 1);
+    bytes.push(group.bordersToApply);
+    for (const value of writeBrc(group.border)) bytes.push(value);
   }
   return bytes;
 }
@@ -160,7 +158,9 @@ function shadingPrls(cells: readonly TableCellToWrite[]): number[] {
     const shd = window
       .slice(0, lastShaded + 1)
       .flatMap((cell) => writeShd(cell.background));
-    bytes.push(...le16(opcode), shd.length, ...shd);
+    for (const value of le16(opcode)) bytes.push(value);
+    bytes.push(shd.length);
+    for (const value of shd) bytes.push(value);
   }
   return bytes;
 }
@@ -191,20 +191,20 @@ export function encodeTableRowGrpprl(
   ];
   const cb = remainder.length + 1;
   const bytes = [...le16(SPRM_T_DEF_TABLE), ...le16(cb), ...remainder];
-  bytes.push(...shadingPrls(cells));
+  for (const value of shadingPrls(cells)) bytes.push(value);
   cells.forEach((cell, index) => {
-    bytes.push(...setBrcPrls(cell, index));
+    for (const value of setBrcPrls(cell, index)) bytes.push(value);
   });
   if (heightPt !== undefined) {
     const dyaRowHeight = Math.round(heightPt * TWIPS_PER_POINT);
-    bytes.push(
-      ...le16(SPRM_T_DYA_ROW_HEIGHT),
-      ...int16(dyaRowHeight, "table row heightPt"),
-    );
+    for (const value of le16(SPRM_T_DYA_ROW_HEIGHT)) bytes.push(value);
+    for (const value of int16(dyaRowHeight, "table row heightPt"))
+      bytes.push(value);
   }
   // An ordinary row writes nothing rather than a zero-valued flag: a row's TAP starts with fTableHeader clear, so stating it off costs three bytes of a budget the row-ending mark's own PapxInFkp record measures in tens (see this module's own top-of-file note) and says nothing the absence does not.
   if (isHeader) {
-    bytes.push(...le16(SPRM_T_TABLE_HEADER), 0x01);
+    for (const value of le16(SPRM_T_TABLE_HEADER)) bytes.push(value);
+    bytes.push(0x01);
   }
   return bytes;
 }

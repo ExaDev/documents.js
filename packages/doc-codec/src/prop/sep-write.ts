@@ -42,11 +42,9 @@ function pushSprm(
   opcode: number,
   operand: readonly number[],
 ): void {
-  sink.bytes.push(
-    opcode & U8_MASK,
-    (opcode >> BITS_PER_BYTE) & U8_MASK,
-    ...operand,
-  );
+  sink.bytes.push(opcode & U8_MASK);
+  sink.bytes.push((opcode >> BITS_PER_BYTE) & U8_MASK);
+  for (const value of operand) sink.bytes.push(value);
 }
 
 function pointsToTwips(pt: number): number {

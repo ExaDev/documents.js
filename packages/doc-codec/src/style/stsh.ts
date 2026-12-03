@@ -233,8 +233,10 @@ export function resolveStyleFormatting(
   const characterPrls: Prl[] = [];
   // chain holds only the Style values the while loop above actually pushed — every entry is genuinely defined, so folding it back to front needs no absent-entry guard of its own.
   for (const style of [...chain].reverse()) {
-    if (style.grpprlPapx !== undefined) paragraphPrls.push(...style.grpprlPapx);
-    if (style.grpprlChpx !== undefined) characterPrls.push(...style.grpprlChpx);
+    if (style.grpprlPapx !== undefined)
+      for (const value of style.grpprlPapx) paragraphPrls.push(value);
+    if (style.grpprlChpx !== undefined)
+      for (const value of style.grpprlChpx) characterPrls.push(value);
   }
   return { paragraphPrls, characterPrls };
 }
@@ -338,7 +340,7 @@ export function buildStshForStyles(
   // One LPUpxPapx/LPUpxChpx entry: a 2-byte cbUpx (the payload's own length) followed by the payload. [MS-DOC] 2.9.140/2.9.138 pads an odd-length payload to an even boundary, but both call sites below pass a payload whose own length is fixed — 2 bytes (an istd) or 0 bytes (an empty UpxPapx/UpxChpx, since mintStyleIstds mints style IDENTITY only, never real formatting, per this function's own doc comment) — always even, so that padding byte can never actually apply to anything this writer mints.
   const pushLpUpx = (sink: ByteSink, payload: readonly number[]): void => {
     push16(sink, payload.length);
-    sink.bytes.push(...payload);
+    for (const value of payload) sink.bytes.push(value);
   };
 
   for (let istd = 0; istd < cstd; istd += 1) {
@@ -369,7 +371,7 @@ export function buildStshForStyles(
     ]);
     pushLpUpx({ bytes: std }, []);
     push16({ bytes: out }, std.length);
-    out.push(...std);
+    for (const value of std) out.push(value);
     // "LPStd structures are stored on even-byte boundaries, but this length MUST NOT include this padding." — but std.length here is always 20 + 2 * name.length (10 bytes of StdfBase, an Xstz that is 4 + 2 * name.length since name.length counts UTF-16 code units, a 4-byte empty UpxPapx, and a 2-byte empty UpxChpx), which is even for any name, so this entry never actually needs the pad byte the format's own rule allows for.
   }
   return new Uint8Array(out);

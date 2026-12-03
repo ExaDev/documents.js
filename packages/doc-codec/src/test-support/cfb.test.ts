@@ -33,7 +33,7 @@ function directoryEntryName(entry: DataView): string {
     { length: (nameLength - 2) / 2 },
     (_ignored, index) => entry.getUint16(index * 2, true),
   );
-  return String.fromCharCode(...codeUnits);
+  return Array.from(codeUnits, (unit) => String.fromCharCode(unit)).join("");
 }
 
 describe("compoundFile", () => {

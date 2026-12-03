@@ -91,7 +91,7 @@ export function buildNoteSubdocument(
     for (const paragraph of story) {
       characters += paragraphCharacters(paragraph);
     }
-    paragraphs.push(...story);
+    for (const value of story) paragraphs.push(value);
   }
   return finishSubdocument(paragraphs, storyStarts, characters);
 }
@@ -149,7 +149,7 @@ export function buildHeaderSubdocument(
       for (const paragraph of content) {
         characters += paragraphCharacters(paragraph);
       }
-      paragraphs.push(...content);
+      for (const value of content) paragraphs.push(value);
     }
   }
   return finishSubdocument(paragraphs, storyStarts, characters);
