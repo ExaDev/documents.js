@@ -359,7 +359,8 @@ function reverseTransformNodes(
       out.push(node);
       continue;
     }
-    out.push(...reverseTransformElement(node, context));
+    for (const pushed of reverseTransformElement(node, context))
+      out.push(pushed);
   }
   return out;
 }

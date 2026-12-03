@@ -226,11 +226,12 @@ function readDrawFrameContent(
         blocks.push(readOdfParagraph(child, pkg));
       } else if (child.tag === "text:list") {
         const numId = mintOdfListNumId(pkg, child, listIdState);
-        blocks.push(
-          ...readOdfListParagraphs(child, { numId, level: 0 }, (element) =>
-            readOdfParagraph(element, pkg),
-          ),
-        );
+        for (const pushed of readOdfListParagraphs(
+          child,
+          { numId, level: 0 },
+          (element) => readOdfParagraph(element, pkg),
+        ))
+          blocks.push(pushed);
       }
     }
     return blocks;

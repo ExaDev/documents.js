@@ -565,7 +565,8 @@ function writeRowCells(
         children.push(writeCellAnnotation(cell.comment));
       }
       if (cell !== undefined) {
-        children.push(...writeCellParagraphs(cell, state.registry));
+        for (const pushed of writeCellParagraphs(cell, state.registry))
+          children.push(pushed);
       }
       for (const image of images ?? []) {
         children.push(writeSheetImageFrame(image, state));

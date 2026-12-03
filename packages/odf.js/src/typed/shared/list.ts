@@ -281,13 +281,12 @@ export function readOdfListParagraphs(
         paragraph.list = membership;
         paragraphs.push(paragraph);
       } else if (itemChild.tag === "text:list") {
-        paragraphs.push(
-          ...readOdfListParagraphs(
-            itemChild,
-            { numId: membership.numId, level: membership.level + 1 },
-            readParagraph,
-          ),
-        );
+        for (const pushed of readOdfListParagraphs(
+          itemChild,
+          { numId: membership.numId, level: membership.level + 1 },
+          readParagraph,
+        ))
+          paragraphs.push(pushed);
       }
     }
   }

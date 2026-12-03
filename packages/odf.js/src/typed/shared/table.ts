@@ -301,11 +301,12 @@ function readTableCell(
       blocks.push(readParagraphOrHeading(child, readOdfParagraph(child, pkg)));
     } else if (child.tag === "text:list") {
       const numId = mintOdfListNumId(pkg, child, listIdState);
-      blocks.push(
-        ...readOdfListParagraphs(child, { numId, level: 0 }, (element) =>
-          readCellListParagraph(element, pkg),
-        ),
-      );
+      for (const pushed of readOdfListParagraphs(
+        child,
+        { numId, level: 0 },
+        (element) => readCellListParagraph(element, pkg),
+      ))
+        blocks.push(pushed);
     } else if (child.tag === "table:table") {
       blocks.push(readOdfTable(child, pkg, listIdState));
     }
@@ -677,15 +678,14 @@ function flattenTableParts(
     if (child.tag === leafTag) {
       leaves.push({ element: child, insideHeader });
     } else if (wrapperTags.has(child.tag)) {
-      leaves.push(
-        ...flattenTableParts(
-          child,
-          leafTag,
-          wrapperTags,
-          headerWrapperTag,
-          insideHeader || child.tag === headerWrapperTag,
-        ),
-      );
+      for (const pushed of flattenTableParts(
+        child,
+        leafTag,
+        wrapperTags,
+        headerWrapperTag,
+        insideHeader || child.tag === headerWrapperTag,
+      ))
+        leaves.push(pushed);
     }
   }
   return leaves;

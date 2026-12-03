@@ -244,7 +244,8 @@ export function readOdfFormControlConstructs(
         child.tag.startsWith(FORM_TAG_PREFIX) &&
         child.tag !== FORM_PROPERTIES_TAG
       ) {
-        blocks.push(...controlConstruct(child, format));
+        for (const pushed of controlConstruct(child, format))
+          blocks.push(pushed);
       }
     }
   };

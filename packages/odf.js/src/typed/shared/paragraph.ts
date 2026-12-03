@@ -97,11 +97,12 @@ export function readOdfConstructBodyBlocks(
       blocks.push(readOdfParagraph(child, pkg, bodyContext));
     } else if (child.tag === "text:list") {
       const numId = mintOdfListNumId(pkg, child, listIdState);
-      blocks.push(
-        ...readOdfListParagraphs(child, { numId, level: 0 }, (element) =>
-          readOdfParagraph(element, pkg, bodyContext),
-        ),
-      );
+      for (const pushed of readOdfListParagraphs(
+        child,
+        { numId, level: 0 },
+        (element) => readOdfParagraph(element, pkg, bodyContext),
+      ))
+        blocks.push(pushed);
     }
   }
   return blocks;
@@ -472,23 +473,22 @@ export function readOdfParagraph(
   if (context.format !== undefined) {
     const residueElements: XmlElement[] = [];
     if (styleName !== undefined) {
-      residueElements.push(
-        ...styleChain.flatMap((style) => [
-          ...childrenWithTag(style, "style:paragraph-properties").filter(
-            (properties) => parseParagraphProperties(properties).hasUnknown,
-          ),
-          ...childrenWithTag(style, "style:text-properties").filter(
-            (properties) => parseTextProperties(properties).hasUnknown,
-          ),
-        ]),
-      );
+      for (const value of styleChain.flatMap((style) => [
+        ...childrenWithTag(style, "style:paragraph-properties").filter(
+          (properties) => parseParagraphProperties(properties).hasUnknown,
+        ),
+        ...childrenWithTag(style, "style:text-properties").filter(
+          (properties) => parseTextProperties(properties).hasUnknown,
+        ),
+      ]))
+        residueElements.push(value);
     }
     if (attrValue(pElement, "text:is-list-header") !== undefined) {
       residueElements.push(
         odfAttributeElement(pElement, "text:is-list-header"),
       );
     }
-    residueElements.push(...walk.residueElements);
+    for (const pushed of walk.residueElements) residueElements.push(pushed);
     if (residueElements.length > 0) {
       source = odfResidue(context.format, ...residueElements);
     }
@@ -498,7 +498,7 @@ export function readOdfParagraph(
     walk.halves,
     pElement,
   );
-  walk.extents.push(...pairedExtents);
+  for (const pushed of pairedExtents) walk.extents.push(pushed);
   // An annotation whose office:annotation-end never arrived (the end element is optional — a single-position comment needs none) falls back to the point anchor at its run position, unless it sat at a paragraph edge — an edge half is the block-scope reader's, and that reader makes the same fallback itself against the whole flow.
   for (const half of walk.halves) {
     if (
@@ -518,7 +518,7 @@ export function readOdfParagraph(
     }
   }
   if (context.markersOut !== undefined) {
-    context.markersOut.push(...walk.halves);
+    for (const pushed of walk.halves) context.markersOut.push(pushed);
   }
 
   // Assembled from the four flat borderLeft/Right/Top/Bottom StyleProperties fields (properties.ts's own top-of-file note on why they stay flat through cascade resolution rather than living as one nested object) into document-schema.js's own nested ContentParagraphBordersSchema shape — only once, here, after resolveStyle has already folded the whole style chain down to one final, effective set of edges. Omitted entirely (not `borders: {}`) when no edge survived resolution, matching source/constructs' own conditional-spread convention just above.
@@ -733,7 +733,7 @@ function writeOdfParagraphChildren(
       protectedItemBoundaries,
     );
     if (target === undefined) {
-      children.push(...nodes);
+      for (const pushed of nodes) children.push(pushed);
     } else {
       children.push(
         el(
