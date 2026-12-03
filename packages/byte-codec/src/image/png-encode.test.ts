@@ -116,7 +116,7 @@ function repeatRows(
   const pixels: number[] = [];
   for (let i = 0; i < repeats; i++) {
     for (const row of rows) {
-      pixels.push(...row);
+      for (const value of row) pixels.push(value);
     }
   }
   return rgbImage(width, rows.length * repeats, pixels);
@@ -133,7 +133,7 @@ function repeatRowsWithAlpha(
   const alpha: number[] = [];
   for (let i = 0; i < repeats; i++) {
     for (const row of alphaRows) {
-      alpha.push(...row);
+      for (const value of row) alpha.push(value);
     }
   }
   return { ...image, alpha: new Uint8Array(alpha) };
