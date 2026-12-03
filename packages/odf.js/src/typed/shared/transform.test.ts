@@ -111,10 +111,22 @@ describe("applyOdfTransform: matches the real LibreOffice-rendered bounding box"
     const measuredMaxXPt = 160;
     const measuredMinYPt = -100;
     const measuredMaxYPt = 100;
-    closeTo(Math.min(...xs), measuredMinXPt);
-    closeTo(Math.max(...xs), measuredMaxXPt);
-    closeTo(Math.min(...ys), measuredMinYPt);
-    closeTo(Math.max(...ys), measuredMaxYPt);
+    closeTo(
+      xs.reduce((least, value) => Math.min(least, value), Infinity),
+      measuredMinXPt,
+    );
+    closeTo(
+      xs.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
+      measuredMaxXPt,
+    );
+    closeTo(
+      ys.reduce((least, value) => Math.min(least, value), Infinity),
+      measuredMinYPt,
+    );
+    closeTo(
+      ys.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
+      measuredMaxYPt,
+    );
   });
 
   it("rotate(pi/6) translate(100pt 100pt) on the same box lands its corners at the pixel-measured x:[100,303.2] / y:[0,151.96]", () => {
@@ -134,16 +146,20 @@ describe("applyOdfTransform: matches the real LibreOffice-rendered bounding box"
     const measuredMinYPt = 0;
     const measuredMaxYPt = 151.9615;
     const measuredPrecisionDigits = 2;
-    closeTo(Math.min(...xs), measuredMinXPt);
-    expect(Math.max(...xs)).toBeCloseTo(
-      measuredMaxXPt,
-      measuredPrecisionDigits,
+    closeTo(
+      xs.reduce((least, value) => Math.min(least, value), Infinity),
+      measuredMinXPt,
     );
-    closeTo(Math.min(...ys), measuredMinYPt);
-    expect(Math.max(...ys)).toBeCloseTo(
-      measuredMaxYPt,
-      measuredPrecisionDigits,
+    expect(
+      xs.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
+    ).toBeCloseTo(measuredMaxXPt, measuredPrecisionDigits);
+    closeTo(
+      ys.reduce((least, value) => Math.min(least, value), Infinity),
+      measuredMinYPt,
     );
+    expect(
+      ys.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
+    ).toBeCloseTo(measuredMaxYPt, measuredPrecisionDigits);
   });
 
   it("a bare translate is a plain offset, independent of any rotate", () => {
