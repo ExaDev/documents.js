@@ -234,10 +234,12 @@ function placeComponentBounds(
     : component.argument2;
 
   return {
-    xMin: Math.min(...xs) + dx,
-    yMin: Math.min(...ys) + dy,
-    xMax: Math.max(...xs) + dx,
-    yMax: Math.max(...ys) + dy,
+    xMin: xs.reduce((least, value) => Math.min(least, value), Infinity) + dx,
+    yMin: ys.reduce((least, value) => Math.min(least, value), Infinity) + dy,
+    xMax:
+      xs.reduce((greatest, value) => Math.max(greatest, value), -Infinity) + dx,
+    yMax:
+      ys.reduce((greatest, value) => Math.max(greatest, value), -Infinity) + dy,
   };
 }
 

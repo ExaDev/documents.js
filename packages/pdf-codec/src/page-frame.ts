@@ -79,10 +79,10 @@ function rotatedRectBounds(
   const xs = transformed.map((point) => point.x);
   const ys = transformed.map((point) => point.y);
   return {
-    minX: Math.min(...xs),
-    minY: Math.min(...ys),
-    maxX: Math.max(...xs),
-    maxY: Math.max(...ys),
+    minX: xs.reduce((least, value) => Math.min(least, value), Infinity),
+    minY: ys.reduce((least, value) => Math.min(least, value), Infinity),
+    maxX: xs.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
+    maxY: ys.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
   };
 }
 
@@ -274,10 +274,16 @@ function contentItemBounds(item: LayoutItem): RotatedRectBounds | undefined {
     const xs = rotated.map((point) => point.x);
     const ys = rotated.map((point) => point.y);
     return {
-      minX: Math.min(...xs),
-      minY: Math.min(...ys),
-      maxX: Math.max(...xs),
-      maxY: Math.max(...ys),
+      minX: xs.reduce((least, value) => Math.min(least, value), Infinity),
+      minY: ys.reduce((least, value) => Math.min(least, value), Infinity),
+      maxX: xs.reduce(
+        (greatest, value) => Math.max(greatest, value),
+        -Infinity,
+      ),
+      maxY: ys.reduce(
+        (greatest, value) => Math.max(greatest, value),
+        -Infinity,
+      ),
     };
   }
   if (item.kind === "line") {

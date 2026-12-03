@@ -129,7 +129,10 @@ function makeResolver(): PdfObjectResolver {
 
 function type3Font(matrixScale: number, skew: number): PdfDict {
   const [firstChar] = ARIAL_BITMAPS[0];
-  const lastChar = Math.max(...ARIAL_BITMAPS.map(([id]) => id));
+  const lastChar = ARIAL_BITMAPS.map(([id]) => id).reduce(
+    (greatest, value) => Math.max(greatest, value),
+    -Infinity,
+  );
   const widths = Array.from({ length: lastChar - firstChar + 1 }, (_, index) =>
     pdfNum(ARIAL_BITMAPS.find(([id]) => id === index + firstChar)?.[1] ?? 0),
   );

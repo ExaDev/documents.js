@@ -284,8 +284,20 @@ describe("renderPdfPage: text refusals are named, never approximated", () => {
       const ys = points.map((point) => point.y);
       return [
         {
-          x: (Math.min(...xs) + Math.max(...xs)) / 2,
-          y: (Math.min(...ys) + Math.max(...ys)) / 2,
+          x:
+            (xs.reduce((least, value) => Math.min(least, value), Infinity) +
+              xs.reduce(
+                (greatest, value) => Math.max(greatest, value),
+                -Infinity,
+              )) /
+            2,
+          y:
+            (ys.reduce((least, value) => Math.min(least, value), Infinity) +
+              ys.reduce(
+                (greatest, value) => Math.max(greatest, value),
+                -Infinity,
+              )) /
+            2,
         },
       ];
     });

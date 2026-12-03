@@ -285,10 +285,9 @@ export function attachScriptRuns<TLine, TRun extends PdfTextRunGeometry>(
 ): PdfLineWithScripts<TLine, TRun>[] {
   const runsByLine = lines.map((line) => runsOf(line));
   // A script is set smaller than the closest type-scale ratio of its base's size (exceedsScriptSize), so a run at or above that fraction of the largest run anywhere can be no line's script, and only runs under it are tested.
-  const maxSizePt = Math.max(
-    0,
-    ...runsByLine.flatMap((runs) => runs.map((run) => run.sizePt)),
-  );
+  const maxSizePt = runsByLine
+    .flatMap((runs) => runs.map((run) => run.sizePt))
+    .reduce((greatest, value) => Math.max(greatest, value), 0);
   // Where each line sits, taken from its first run. A script's baseline is within half its base's em of the base's, and a run shares a line with that line's first only within an em of it (a same-baseline tolerance must stay under solid setting, one em, or two lines of one size merge), so only a line placed within one and a half times the largest size of a candidate can hold its base, and the rest are passed over without testing their runs.
   const reachPt = (1 + SCRIPT_MAX_SHIFT_EM) * maxSizePt;
   const placed = runsByLine.flatMap((runs, index) =>
