@@ -169,7 +169,7 @@ function flowExtent(children: readonly FlowChild[]): ContentParagraph[] {
   const paragraphs: ContentParagraph[] = [];
   for (const child of children) {
     if ("node" in child && "children" in child) {
-      paragraphs.push(...extentOf(child));
+      for (const pushed of extentOf(child)) paragraphs.push(pushed);
     } else if (child.kind === "paragraph") {
       paragraphs.push(child);
     }
