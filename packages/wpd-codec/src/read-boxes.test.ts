@@ -52,7 +52,7 @@ describe("boxes", () => {
         continue;
       }
       putUint16({ bytes }, bytes.length, data.length);
-      bytes.push(...data);
+      for (const pushed of data) bytes.push(pushed);
     }
     return bytes;
   }

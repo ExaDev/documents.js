@@ -41,7 +41,10 @@ function buildCharacterSet(
   });
   if (sequences !== undefined) {
     for (const [characterNumber, codePoints] of sequences) {
-      map.set(characterNumber, String.fromCodePoint(...codePoints));
+      map.set(
+        characterNumber,
+        codePoints.map((point) => String.fromCodePoint(point)).join(""),
+      );
     }
   }
   return map;

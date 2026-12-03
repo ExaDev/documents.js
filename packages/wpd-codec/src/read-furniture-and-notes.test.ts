@@ -467,7 +467,7 @@ describe("native OLE objects (#1191)", () => {
         continue;
       }
       putUint16({ bytes }, bytes.length, data.length);
-      bytes.push(...data);
+      for (const pushed of data) bytes.push(pushed);
     }
     return bytes;
   }
