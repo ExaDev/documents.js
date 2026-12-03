@@ -332,7 +332,9 @@ describe("compoundFile", () => {
       nameBytes[i] = entry.getUint16(i * 2, true);
     }
 
-    expect(String.fromCharCode(...nameBytes)).toBe("Root Entry");
+    expect(
+      Array.from(nameBytes, (unit) => String.fromCharCode(unit)).join(""),
+    ).toBe("Root Entry");
   });
 
   it("marks every real FAT sector as FATSECT and names each one in the DIFAT, leaving the DIFAT's own remaining entries FREESECT", () => {

@@ -221,12 +221,7 @@ describe("writeXlsContent: images and embedded objects written (#971)", () => {
 
   function base64Of(bytes: Uint8Array): string {
     let binary = "";
-    const chunkSize = 0x2000;
-    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-      binary += String.fromCharCode(
-        ...bytes.subarray(offset, offset + chunkSize),
-      );
-    }
+    for (const byte of bytes) binary += String.fromCharCode(byte);
     return btoa(binary);
   }
 

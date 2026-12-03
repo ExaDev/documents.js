@@ -82,21 +82,24 @@ function dxf(
   const bytes: number[] = [...u32(flags1 >>> 0), ...u16(flags2)];
   if (numUser === true) {
     // DXFNumUsr: cb(2 bytes) then a format-code string — content is irrelevant, since parseDxfStyle degrades to no style the moment fIfmtUser is set, before reading any of these bytes.
-    bytes.push(...u16(2), 0x30, 0x00);
+    for (const pushed of u16(2)) bytes.push(pushed);
+    bytes.push(0x30);
+    bytes.push(0x00);
   } else if (numFixed === true) {
     bytes.push(0xff, 0xff); // DXFNumIFmt: unused(1 byte) + ifmt(1 byte) — content is irrelevant, skipped either way.
   }
   if (fontColorIcv !== undefined) {
-    bytes.push(...dxfFontBlock(fontColorIcv));
+    for (const pushed of dxfFontBlock(fontColorIcv)) bytes.push(pushed);
   }
   if (alignment === true) {
-    bytes.push(...new Array<number>(8).fill(0xaa)); // DXFALC — 8 bytes of filler a correct skip must never feed into the block that follows.
+    for (const pushed of new Array<number>(8).fill(0xaa)) bytes.push(pushed); // DXFALC — 8 bytes of filler a correct skip must never feed into the block that follows.
   }
   if (border === true) {
-    bytes.push(...new Array<number>(8).fill(0xbb)); // DXFBdr — 8 bytes of filler a correct skip must never feed into the block that follows.
+    for (const pushed of new Array<number>(8).fill(0xbb)) bytes.push(pushed); // DXFBdr — 8 bytes of filler a correct skip must never feed into the block that follows.
   }
   if (fill !== undefined) {
-    bytes.push(...u32(dxfPatWord(fill.fls, fill.foreIcv, fill.backIcv)));
+    for (const pushed of u32(dxfPatWord(fill.fls, fill.foreIcv, fill.backIcv)))
+      bytes.push(pushed);
   }
   return bytes;
 }

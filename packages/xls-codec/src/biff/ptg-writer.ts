@@ -70,7 +70,8 @@ class RgceBuilder {
   f64(value: number): this {
     const buffer = new ArrayBuffer(DOUBLE_BYTES);
     new DataView(buffer).setFloat64(0, value, true);
-    return this.push(...new Uint8Array(buffer));
+    for (const byte of new Uint8Array(buffer)) this.push(byte);
+    return this;
   }
 
   concat(bytes: Uint8Array<ArrayBuffer>): this {

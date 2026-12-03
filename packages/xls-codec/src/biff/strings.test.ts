@@ -82,7 +82,9 @@ describe("readXLUnicodeString", () => {
     // readCharacters builds the text 4096 units at a time (to stay under the engine's own argument-count ceiling on a single fromCharCode call), slicing the collected units per chunk. A string shorter than that never proves the slicing is real: feeding every chunk the WHOLE units array instead of its own slice reads identically for a one-chunk string, and only repeats the first 4096 characters once a second, genuinely distinct chunk exists to be dropped.
     const length = 4096 + 904;
     const codes = Array.from({ length }, (_unused, index) => 33 + (index % 94));
-    const expected = String.fromCharCode(...codes);
+    const expected = Array.from(codes, (unit) =>
+      String.fromCharCode(unit),
+    ).join("");
     const cursor = new BlockCursor([bytes(...u16(length), 0x00, ...codes)]);
 
     expect(readXLUnicodeString(cursor)).toBe(expected);

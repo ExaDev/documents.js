@@ -332,10 +332,10 @@ export function readSheetRecords(
         rows.push(readRow(record));
         break;
       case RECORD_COLINFO:
-        columns.push(...readColInfo(record));
+        for (const pushed of readColInfo(record)) columns.push(pushed);
         break;
       case RECORD_MERGECELLS:
-        merges.push(...readMergeCells(record));
+        for (const pushed of readMergeCells(record)) merges.push(pushed);
         break;
       case RECORD_DV: {
         const validation = readDv(record, formulaSheets);
@@ -346,7 +346,7 @@ export function readSheetRecords(
       }
       case RECORD_CONDFMT: {
         const group = readCondFmtGroup(records, index, formulaSheets);
-        conditionalFormats.push(...group.formats);
+        for (const pushed of group.formats) conditionalFormats.push(pushed);
         legacyCondFmtsByNID.set(group.nID, {
           ranges: group.ranges,
           cfs: group.rawCfs,
@@ -357,7 +357,7 @@ export function readSheetRecords(
       }
       case RECORD_CONDFMT12: {
         const group = readCondFmt12Group(records, index, formulaSheets);
-        conditionalFormats12.push(...group.formats);
+        for (const pushed of group.formats) conditionalFormats12.push(pushed);
         // Mirrors RECORD_CONDFMT above: a CondFmt12's own CF12 children are consumed here, not re-visited by this same loop.
         index += group.recordsConsumed - 1;
         break;
@@ -373,13 +373,13 @@ export function readSheetRecords(
         cells.push(readBlank(record));
         break;
       case RECORD_MULBLANK:
-        cells.push(...readMulBlank(record));
+        for (const pushed of readMulBlank(record)) cells.push(pushed);
         break;
       case RECORD_RK:
         cells.push(readRk(record));
         break;
       case RECORD_MULRK:
-        cells.push(...readMulRk(record));
+        for (const pushed of readMulRk(record)) cells.push(pushed);
         break;
       case RECORD_NUMBER:
         cells.push(readNumber(record));
@@ -435,10 +435,10 @@ export function readSheetRecords(
           0;
         break;
       case RECORD_HORIZONTALPAGEBREAKS:
-        rowBreaks.push(...readPageBreaks(record));
+        for (const pushed of readPageBreaks(record)) rowBreaks.push(pushed);
         break;
       case RECORD_VERTICALPAGEBREAKS:
-        columnBreaks.push(...readPageBreaks(record));
+        for (const pushed of readPageBreaks(record)) columnBreaks.push(pushed);
         break;
       default:
       // Every other record a worksheet substream carries — the window settings, the drawing objects, the row-block index — is not read yet. No break: this is the switch's own last case, so control already leaves it here regardless.

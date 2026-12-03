@@ -108,7 +108,8 @@ function findEscherRecords(
       found.push(record);
     }
     if (record.kind === "container") {
-      found.push(...findEscherRecords(record.children, recType));
+      for (const pushed of findEscherRecords(record.children, recType))
+        found.push(pushed);
     }
   }
   return found;

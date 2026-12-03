@@ -43,7 +43,7 @@ describe("readBlipStore", () => {
     const image = store.get(1);
     expect(image?.format).toBe("png");
     expect(image === undefined ? undefined : atob(image.base64)).toBe(
-      String.fromCharCode(...PNG_BYTES),
+      Array.from(PNG_BYTES, (unit) => String.fromCharCode(unit)).join(""),
     );
   });
 
@@ -79,7 +79,7 @@ describe("readBlipStore", () => {
     const image = store.get(1);
     expect(image?.format).toBe("png");
     expect(image === undefined ? undefined : atob(image.base64)).toBe(
-      String.fromCharCode(...PNG_BYTES),
+      Array.from(PNG_BYTES, (unit) => String.fromCharCode(unit)).join(""),
     );
   });
 
@@ -183,7 +183,7 @@ describe("readBlipStore", () => {
     const image = store.get(1);
     expect(image?.format).toBe("png");
     expect(image === undefined ? undefined : atob(image.base64)).toBe(
-      String.fromCharCode(...PNG_BYTES),
+      Array.from(PNG_BYTES, (unit) => String.fromCharCode(unit)).join(""),
     );
   });
 

@@ -61,7 +61,7 @@ function cfvo(
   const formula = options.formula ?? [];
   const bytes = [type, ...u16(formula.length), ...formula];
   if (formula.length === 0 && type !== 0x02 && type !== 0x03) {
-    bytes.push(...f64(options.num ?? 0));
+    for (const pushed of f64(options.num ?? 0)) bytes.push(pushed);
   }
   return bytes;
 }

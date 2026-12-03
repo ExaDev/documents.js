@@ -80,7 +80,7 @@ function readGroupShapes(group: EscherContainer): readonly DrawingShape[] {
   const shapes: DrawingShape[] = [];
   for (const child of rest) {
     if (child.recType === ESCHER_SPGR_CONTAINER) {
-      shapes.push(...readGroupShapes(child));
+      for (const pushed of readGroupShapes(child)) shapes.push(pushed);
     } else {
       const shape = readShapeContainer(child);
       if (shape !== undefined) {

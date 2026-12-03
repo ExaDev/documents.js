@@ -98,18 +98,8 @@ function xfTable(formatId: number): number[] {
 function workbookStreamBytes(): Uint8Array<ArrayBuffer> {
   const sheetStream = [
     ...record(RECORD_BOF, bofData(BOF_TYPE_WORKSHEET)),
-    ...record(RECORD_NUMBER, [
-      ...u16(0),
-      ...u16(0),
-      ...u16(15),
-      ...f64(45292),
-    ]),
-    ...record(RECORD_LABELSST, [
-      ...u16(1),
-      ...u16(0),
-      ...u16(15),
-      ...u32(0),
-    ]),
+    ...record(RECORD_NUMBER, [...u16(0), ...u16(0), ...u16(15), ...f64(45292)]),
+    ...record(RECORD_LABELSST, [...u16(1), ...u16(0), ...u16(15), ...u32(0)]),
     ...record(RECORD_EOF, []),
   ];
   // The globals substream's own length is what BoundSheet8's lbPlyPos has to name, so it is measured with a placeholder offset first and rebuilt with the real one — both are the same size.
@@ -130,7 +120,8 @@ function workbookStreamBytes(): Uint8Array<ArrayBuffer> {
   // Padded past the 4096-byte mini-stream cutoff with well-framed filler records placed AFTER the final EOF — outside any substream, so splitSubstreams ignores them — which keeps the stream FAT-resident and lets the fixture below skip building a mini-FAT. Zero-padding the bytes instead would leave a truncated record header at the end.
   const FILLER_TYPE = 0x005e;
   while (body.length < 4096) {
-    body.push(...record(FILLER_TYPE, new Array<number>(1024).fill(0)));
+    for (const pushed of record(FILLER_TYPE, new Array<number>(1024).fill(0)))
+      body.push(pushed);
   }
   return new Uint8Array(body);
 }
