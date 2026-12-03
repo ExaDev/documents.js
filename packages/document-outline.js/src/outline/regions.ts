@@ -198,10 +198,22 @@ export function computeSignals(
     }
   }
 
-  const minRow = Math.min(...rows);
-  const maxRow = Math.max(...rows);
-  const minColumn = Math.min(...columns);
-  const maxColumn = Math.max(...columns);
+  const minRow = [...rows].reduce(
+    (least, value) => Math.min(least, value),
+    Infinity,
+  );
+  const maxRow = [...rows].reduce(
+    (greatest, value) => Math.max(greatest, value),
+    -Infinity,
+  );
+  const minColumn = [...columns].reduce(
+    (least, value) => Math.min(least, value),
+    Infinity,
+  );
+  const maxColumn = [...columns].reduce(
+    (greatest, value) => Math.max(greatest, value),
+    -Infinity,
+  );
 
   // Row regularity: a coefficient-of-variation-style uniformity score over how many populated cells each row carries. A rectangular table's rows all carry the same count (regularity 1); a sheet whose rows carry wildly different counts (a ragged, hand-filled area) scores low. A region spanning at most one populated row is trivially "regular" — there is nothing to vary.
   const perRowCounts = [...rowCounts.values()];
