@@ -15,6 +15,8 @@ export interface LineSegment {
   readonly y1Pt: number;
   readonly x2Pt: number;
   readonly y2Pt: number;
+  /** How thick the stroke is drawn across its length: a line's or a stroked path's width, a thin rect's short side. */
+  readonly thicknessPt: number;
 }
 
 // A stroke reaches this function as either of two genuinely different LayoutItem shapes, and both must be accepted for detection to behave identically across producers. pdf-codec's own interpret.ts recovers an open, single-straight-segment, stroke-only subpath as a real LayoutLine (its shape-pattern detection, see that package's own README), so a gridline written by src/layout/sheets.ts's renderGridlines comes back from a genuine PDF round trip as a LayoutLine — but a stroke that misses that pattern for any reason (several segments in one subpath, a subpath that is also filled) still arrives as a generic LayoutPath, and a LayoutDocument built by hand or by a producer other than readPdf may carry either. Accepting both is what makes a hand-built fixture and a real round-tripped document detect the same way.
@@ -44,6 +46,7 @@ function strokesAndJoints(items: readonly LayoutItem[]): {
         y1Pt: item.y1Pt,
         x2Pt: item.x2Pt,
         y2Pt: item.y2Pt,
+        thicknessPt: item.widthPt,
       });
       continue;
     }
@@ -64,6 +67,7 @@ function strokesAndJoints(items: readonly LayoutItem[]): {
           y1Pt: subpath.startYPt,
           x2Pt: segment.xPt,
           y2Pt: segment.yPt,
+          thicknessPt: item.stroke.widthPt,
         });
       }
       continue;
@@ -82,6 +86,7 @@ function strokesAndJoints(items: readonly LayoutItem[]): {
           y1Pt: midYPt,
           x2Pt: item.xPt + item.widthPt,
           y2Pt: midYPt,
+          thicknessPt: item.heightPt,
         });
       } else if (isThinEnoughToBeALine && item.heightPt > item.widthPt) {
         const midXPt = item.xPt + item.widthPt / 2;
@@ -91,6 +96,7 @@ function strokesAndJoints(items: readonly LayoutItem[]): {
           y1Pt: item.yPt,
           x2Pt: midXPt,
           y2Pt: item.yPt + item.heightPt,
+          thicknessPt: item.widthPt,
         });
       }
     }
@@ -239,6 +245,7 @@ function throughCornerJoints(
         y1Pt: acrossPt,
         x2Pt: highPt,
         y2Pt: acrossPt,
+        thicknessPt: segment.thicknessPt,
       }
     : {
         item: segment.item,
@@ -246,6 +253,7 @@ function throughCornerJoints(
         y1Pt: lowPt,
         x2Pt: acrossPt,
         y2Pt: highPt,
+        thicknessPt: segment.thicknessPt,
       };
 }
 
@@ -260,6 +268,7 @@ interface AxisSegment {
   readonly position: number; // y for a horizontal candidate, x for a vertical one
   readonly startPt: number; // the segment's own extent along its own axis, low end
   readonly endPt: number; // ... and high end
+  readonly thicknessPt: number; // how thick the stroke is drawn across its axis
   readonly item: LayoutItem;
 }
 
@@ -272,6 +281,7 @@ function classifyAxisLine(seg: LineSegment): AxisSegment | undefined {
       position: (seg.y1Pt + seg.y2Pt) / 2,
       startPt: Math.min(seg.x1Pt, seg.x2Pt),
       endPt: Math.max(seg.x1Pt, seg.x2Pt),
+      thicknessPt: seg.thicknessPt,
       item: seg.item,
     };
   }
@@ -281,6 +291,7 @@ function classifyAxisLine(seg: LineSegment): AxisSegment | undefined {
       position: (seg.x1Pt + seg.x2Pt) / 2,
       startPt: Math.min(seg.y1Pt, seg.y2Pt),
       endPt: Math.max(seg.y1Pt, seg.y2Pt),
+      thicknessPt: seg.thicknessPt,
       item: seg.item,
     };
   }
@@ -319,7 +330,7 @@ function mergedRanges(segments: readonly AxisSegment[]): Range[] {
   return ranges;
 }
 
-// Groups near-duplicate positions into one boundary each (measuring every boundary's own drawn coverage across all the segments at it, see mergedRanges) and sorts them: descending for rows (PDF y grows upward, so the FIRST row boundary is the largest y, i.e. the top of the grid), ascending for columns (left to right).
+// Groups the strokes drawn along one boundary into one boundary each (measuring every boundary's own drawn coverage across all the segments at it, see mergedRanges) and sorts them: descending for rows (PDF y grows upward, so the FIRST row boundary is the largest y, i.e. the top of the grid), ascending for columns (left to right). Two strokes are one boundary when the bands they are drawn across lie within POSITION_DEDUPE_TOLERANCE_PT of each other, the tolerance collinear pieces of one boundary are joined by along it (mergedRanges): a stroke drawn thick, or a strip of a cell's shading drawn against a rule, is then part of that rule rather than a boundary of its own a fraction of a point away, which would cut a row too thin to hold a line of text. A boundary lies on its thickest stroke.
 function dedupeAxisLines(
   segments: readonly AxisSegment[],
   descending: boolean,
@@ -327,23 +338,33 @@ function dedupeAxisLines(
   const sorted = [...segments].sort((a, b) =>
     descending ? b.position - a.position : a.position - b.position,
   );
-  const groups: AxisSegment[][] = [];
+  const groups: { band: Range; members: AxisSegment[] }[] = [];
   for (const candidate of sorted) {
+    const band = {
+      startPt: candidate.position - candidate.thicknessPt / 2,
+      endPt: candidate.position + candidate.thicknessPt / 2,
+    };
     const last = groups[groups.length - 1];
     if (
       last !== undefined &&
-      Math.abs(candidate.position - last[0]!.position) <=
-        POSITION_DEDUPE_TOLERANCE_PT
+      band.startPt <= last.band.endPt + POSITION_DEDUPE_TOLERANCE_PT &&
+      last.band.startPt <= band.endPt + POSITION_DEDUPE_TOLERANCE_PT
     ) {
-      last.push(candidate);
+      last.members.push(candidate);
+      last.band = {
+        startPt: Math.min(last.band.startPt, band.startPt),
+        endPt: Math.max(last.band.endPt, band.endPt),
+      };
     } else {
-      groups.push([candidate]);
+      groups.push({ band, members: [candidate] });
     }
   }
-  return groups.map((group) => ({
-    position: group[0]!.position,
-    ranges: mergedRanges(group),
-    items: group.map((segment) => segment.item),
+  return groups.map(({ members }) => ({
+    position: members.reduce((thickest, member) =>
+      member.thicknessPt > thickest.thicknessPt ? member : thickest,
+    ).position,
+    ranges: mergedRanges(members),
+    items: members.map((segment) => segment.item),
   }));
 }
 
