@@ -1,3 +1,9 @@
+## [2.2.29](https://github.com/ExaDev/documents.js/compare/ppt-codec%402.2.28...ppt-codec%402.2.29) (2026-12-03)
+
+### Bug Fixes
+
+* **ppt-codec:** fold Math.min and Math.max over a list instead of spreading it ([252d645](https://github.com/ExaDev/documents.js/commit/252d645ce940a2be0612595254ff9b186112ec88))
+
 ## [2.2.28](https://github.com/ExaDev/documents.js/compare/ppt-codec%402.2.27...ppt-codec%402.2.28) (2026-11-25)
 
 

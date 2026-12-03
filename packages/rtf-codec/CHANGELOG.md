@@ -1,3 +1,9 @@
+## [8.1.30](https://github.com/ExaDev/documents.js/compare/rtf-codec%408.1.29...rtf-codec%408.1.30) (2026-12-03)
+
+### Bug Fixes
+
+* **rtf-codec:** fold Math.min and Math.max over a list instead of spreading it ([05ce3d1](https://github.com/ExaDev/documents.js/commit/05ce3d11c579e523a417bdd37227e5b6081641d0))
+
 ## [8.1.29](https://github.com/ExaDev/documents.js/compare/rtf-codec%408.1.28...rtf-codec%408.1.29) (2026-11-25)
 
 ### Build System

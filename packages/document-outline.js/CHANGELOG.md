@@ -1,3 +1,14 @@
+## [3.10.93](https://github.com/ExaDev/documents.js/compare/document-outline.js%403.10.92...document-outline.js%403.10.93) (2026-12-03)
+
+### Bug Fixes
+
+* **document-outline.js:** fold Math.min and Math.max over a list instead of spreading it ([9d57c9d](https://github.com/ExaDev/documents.js/commit/9d57c9d164825293dca7dc405e382a848c64a9c9))
+
+
+### Dependencies
+
+- Updated pdf-codec to 5.10.7
+
 ## [3.10.92](https://github.com/ExaDev/documents.js/compare/document-outline.js%403.10.91...document-outline.js%403.10.92) (2026-12-01)
 
 

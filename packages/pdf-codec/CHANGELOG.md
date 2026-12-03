@@ -1,3 +1,9 @@
+## [5.10.7](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.6...pdf-codec%405.10.7) (2026-12-03)
+
+### Bug Fixes
+
+* **pdf-codec:** fold Math.min and Math.max over a list instead of spreading it ([017beb6](https://github.com/ExaDev/documents.js/commit/017beb6a2b44066f53b40613a4104e88df3445d3))
+
 ## [5.10.6](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.5...pdf-codec%405.10.6) (2026-12-01)
 
 ### Bug Fixes

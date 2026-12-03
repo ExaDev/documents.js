@@ -1,3 +1,9 @@
+## [12.2.41](https://github.com/ExaDev/documents.js/compare/ooxml.js%4012.2.40...ooxml.js%4012.2.41) (2026-12-03)
+
+### Bug Fixes
+
+* **ooxml.js:** fold Math.min and Math.max over a list instead of spreading it ([5f476c7](https://github.com/ExaDev/documents.js/commit/5f476c7833a7f877c220b4b1e2185617f05a5059))
+
 ## [12.2.40](https://github.com/ExaDev/documents.js/compare/ooxml.js%4012.2.39...ooxml.js%4012.2.40) (2026-11-25)
 
 ### Build System

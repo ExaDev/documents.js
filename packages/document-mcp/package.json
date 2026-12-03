@@ -1,6 +1,6 @@
 {
   "name": "document-mcp",
-  "version": "4.14.251",
+  "version": "4.14.252",
   "description": "MCP (Model Context Protocol) server exposing documents.js's document-conversion, .odb, metadata, and font tooling as MCP tools.",
   "type": "module",
   "repository": {
@@ -90,8 +90,8 @@
   "dependencies": {
     "@modelcontextprotocol/node": "2.1.0",
     "@modelcontextprotocol/server": "2.3.0",
-    "document-operations": "1.1.246",
-    "documents.js": "14.12.11",
+    "document-operations": "1.1.247",
+    "documents.js": "14.12.12",
     "zod": "4.6.6"
   },
   "devDependencies": {
@@ -106,7 +106,7 @@
     "document-schema.js": "7.16.5",
     "eslint": "10.8.1",
     "husky": "9.1.7",
-    "odf.js": "11.2.8",
+    "odf.js": "11.2.9",
     "publint": "0.3.22",
     "semantic-release": "25.0.9",
     "tsdown": "0.22.14",

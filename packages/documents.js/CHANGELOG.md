@@ -1,3 +1,19 @@
+## [14.12.12](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.11...documents.js%4014.12.12) (2026-12-03)
+
+### Bug Fixes
+
+* **documents.js:** fold Math.min and Math.max over a list instead of spreading it ([29b687e](https://github.com/ExaDev/documents.js/commit/29b687eb386f838328aa60ffdc397741a0926cd4))
+
+
+### Dependencies
+
+- Updated odf.js to 11.2.9
+- Updated pdf-codec to 5.10.7
+- Updated doc-codec to 6.1.29
+- Updated ooxml.js to 12.2.41
+- Updated ppt-codec to 2.2.29
+- Updated rtf-codec to 8.1.30
+
 ## [14.12.11](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.10...documents.js%4014.12.11) (2026-12-01)
 
 

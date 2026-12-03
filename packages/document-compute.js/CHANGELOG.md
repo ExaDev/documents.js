@@ -1,3 +1,14 @@
+## [1.6.194](https://github.com/ExaDev/documents.js/compare/document-compute.js%401.6.193...document-compute.js%401.6.194) (2026-12-03)
+
+### Bug Fixes
+
+* **document-compute.js:** fold Math.min and Math.max over a list instead of spreading it ([9455fab](https://github.com/ExaDev/documents.js/commit/9455fab95e5a227fd9b087e0961f31d4de25f173))
+
+
+### Dependencies
+
+- Updated documents.js to 14.12.12
+
 ## [1.6.193](https://github.com/ExaDev/documents.js/compare/document-compute.js%401.6.192...document-compute.js%401.6.193) (2026-12-01)
 
 

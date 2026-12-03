@@ -1,3 +1,9 @@
+## [11.2.9](https://github.com/ExaDev/documents.js/compare/odf.js%4011.2.8...odf.js%4011.2.9) (2026-12-03)
+
+### Tests
+
+* **odf.js:** fold Math.min and Math.max over a list instead of spreading it ([2a2f1a0](https://github.com/ExaDev/documents.js/commit/2a2f1a07eddde8b986cca79df01ef341633b8632))
+
 ## [11.2.8](https://github.com/ExaDev/documents.js/compare/odf.js%4011.2.7...odf.js%4011.2.8) (2026-11-25)
 
 ### Build System

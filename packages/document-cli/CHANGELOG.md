@@ -1,3 +1,16 @@
+## [5.12.197](https://github.com/ExaDev/documents.js/compare/document-cli%405.12.196...document-cli%405.12.197) (2026-12-03)
+
+### Bug Fixes
+
+* **document-cli:** fold Math.min and Math.max over a list instead of spreading it ([8cc0f9a](https://github.com/ExaDev/documents.js/commit/8cc0f9a167b3354831318564ef7a1e0bf4283a3c))
+
+
+### Dependencies
+
+- Updated odf.js to 11.2.9
+- Updated document-outline.js to 3.10.93
+- Updated documents.js to 14.12.12
+
 ## [5.12.196](https://github.com/ExaDev/documents.js/compare/document-cli%405.12.195...document-cli%405.12.196) (2026-12-01)
 
 

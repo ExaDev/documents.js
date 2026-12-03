@@ -1,3 +1,9 @@
+## [6.1.29](https://github.com/ExaDev/documents.js/compare/doc-codec%406.1.28...doc-codec%406.1.29) (2026-12-03)
+
+### Bug Fixes
+
+* **doc-codec:** fold Math.min and Math.max over a list instead of spreading it ([517ca1d](https://github.com/ExaDev/documents.js/commit/517ca1d2b4b56ee80af7256882b60cbba1b39bbe))
+
 ## [6.1.28](https://github.com/ExaDev/documents.js/compare/doc-codec%406.1.27...doc-codec%406.1.28) (2026-11-25)
 
 
