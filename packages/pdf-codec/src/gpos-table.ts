@@ -468,12 +468,11 @@ export function buildGposKernLookup(
     if (lookupIndex >= lookupCount) {
       continue;
     }
-    subtables.push(
-      ...parseLookupSubtables(
-        bytes,
-        lookupListOffset + u16(bytes, lookupOffsetsOffset + lookupIndex * 2),
-      ),
-    );
+    for (const pushed of parseLookupSubtables(
+      bytes,
+      lookupListOffset + u16(bytes, lookupOffsetsOffset + lookupIndex * 2),
+    ))
+      subtables.push(pushed);
   }
   if (subtables.length === 0) {
     return undefined;

@@ -41,7 +41,9 @@ function readFaces(): ReadonlyMap<string, CoreFace> {
   for (let face = 0; face < view.getUint16(0); face++) {
     const nameLength = view.getUint8(at);
     at += NAME_LENGTH_SIZE;
-    const name = String.fromCharCode(...bytes.subarray(at, at + nameLength));
+    const name = Array.from(bytes.subarray(at, at + nameLength), (byte) =>
+      String.fromCharCode(byte),
+    ).join("");
     at += nameLength;
     const unitsPerEm = view.getUint16(at);
     const glyphCount = view.getUint16(at + 2);
@@ -61,7 +63,7 @@ function readFaces(): ReadonlyMap<string, CoreFace> {
       texts.push(
         codePoints.length === 0
           ? undefined
-          : String.fromCodePoint(...codePoints),
+          : codePoints.map((point) => String.fromCodePoint(point)).join(""),
       );
       advances[glyphId] = view.getUint16(at);
       at += ADVANCE_SIZE;

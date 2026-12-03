@@ -236,7 +236,8 @@ function numberTreeEntries(
   for (const kid of asArray(dictGet(node, "Kids")) ?? []) {
     const dict = resolver.resolveDict(kid);
     if (dict !== undefined) {
-      entries.push(...numberTreeEntries(dict, resolver, visited));
+      for (const pushed of numberTreeEntries(dict, resolver, visited))
+        entries.push(pushed);
     }
   }
   return entries;

@@ -72,7 +72,9 @@ describe("buildToUnicodeCMap", () => {
     );
     // Read back with cmap.ts rather than only inspected as text: entries either side of every 100-entry boundary have to survive, not merely be present in the bytes.
     for (const [code, sequence] of entries) {
-      expect(parsed.lookup(code)).toBe(String.fromCodePoint(...sequence));
+      expect(parsed.lookup(code)).toBe(
+        Array.from(sequence, (unit) => String.fromCodePoint(unit)).join(""),
+      );
     }
     expect(parsed.lookup(0)).toBeUndefined();
     expect(parsed.lookup(251)).toBeUndefined();

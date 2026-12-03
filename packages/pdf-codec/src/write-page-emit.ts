@@ -220,7 +220,8 @@ export function emitPageObjects(
       annots.push(buildNotesAnnotDict(page.notes));
     }
     // The page's form-field widgets, in field order: riding /Annots alongside the links and notes so a viewer that never walks the AcroForm tree still renders them. These are references to the very objects the field tree owns, not copies — annotations.ts's own /Annots walk skips /Subtype /Widget for exactly this reason.
-    annots.push(...(widgetAnnotsByPage.get(pageIndex) ?? []));
+    for (const pushed of widgetAnnotsByPage.get(pageIndex) ?? [])
+      annots.push(pushed);
 
     const pageEntries = new Map<string, PdfObject>([
       ["Type", pdfName("Page")],

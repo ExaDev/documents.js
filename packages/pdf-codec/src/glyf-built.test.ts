@@ -47,8 +47,10 @@ describe("parseGlyf over hand-built tables", () => {
     ];
     for (const [index, record] of records.entries()) {
       const more = index < records.length - 1 ? 0x0020 : 0;
-      bytes.push(...u16be(record.flags | more), ...u16be(record.glyphIndex));
-      bytes.push(...record.args, ...(record.transform ?? []));
+      for (const pushed of u16be(record.flags | more)) bytes.push(pushed);
+      for (const pushed of u16be(record.glyphIndex)) bytes.push(pushed);
+      for (const pushed of record.args) bytes.push(pushed);
+      for (const pushed of record.transform ?? []) bytes.push(pushed);
     }
     return bytes;
   }
@@ -64,7 +66,7 @@ describe("parseGlyf over hand-built tables", () => {
         glyf.push(0); // glyph data is padded to an even length (clause 5.3.2)
       }
       loca.push(glyf.length);
-      glyf.push(...glyph);
+      for (const pushed of glyph) glyf.push(pushed);
     }
     loca.push(glyf.length);
     const locaBytes = new Uint8Array(
@@ -403,7 +405,7 @@ describe("parseGlyf over hand-built tables", () => {
     const loca: number[] = [];
     for (const glyph of glyfGlyphs) {
       loca.push(glyf.length);
-      glyf.push(...glyph);
+      for (const pushed of glyph) glyf.push(pushed);
     }
     loca.push(glyf.length);
     // Glyph 0's own extent now runs backwards: [8, 10) becomes [8, 10) with start moved past end.
@@ -564,7 +566,7 @@ describe("parseGlyf: composite record offsets", () => {
         glyf.push(0);
       }
       loca.push(glyf.length);
-      glyf.push(...glyph);
+      for (const pushed of glyph) glyf.push(pushed);
     }
     loca.push(glyf.length);
     const locaBytes = new Uint8Array(

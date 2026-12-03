@@ -203,9 +203,11 @@ function decodeOutline(
     if (componentOutline === undefined) {
       return undefined;
     }
-    contours.push(
-      ...placeComponentContours(componentOutline.contours, component),
-    );
+    for (const pushed of placeComponentContours(
+      componentOutline.contours,
+      component,
+    ))
+      contours.push(pushed);
   }
   return { contours };
 }

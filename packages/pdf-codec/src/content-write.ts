@@ -706,8 +706,8 @@ export function writeContentStream(
     }
     if (item.kind === "text") {
       const written = writeText(writer, item, context);
-      substitutions.push(...written.substitutions);
-      missingGlyphs.push(...written.missingGlyphs);
+      for (const pushed of written.substitutions) substitutions.push(pushed);
+      for (const pushed of written.missingGlyphs) missingGlyphs.push(pushed);
     } else if (item.kind === "image") {
       writeImage(writer, item, context);
     } else if (item.kind === "rect") {
