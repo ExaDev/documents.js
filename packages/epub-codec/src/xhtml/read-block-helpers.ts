@@ -173,7 +173,7 @@ export function buildIdElementMap(
     if (id !== undefined && !map.has(id)) {
       map.set(id, node);
     }
-    stack.push(...node.children);
+    for (const pushed of node.children) stack.push(pushed);
   }
   return map;
 }
@@ -193,7 +193,7 @@ export function elementsWithTagSkippingInert(
     if (node.tag === tag) {
       out.push(node);
     }
-    stack.push(...node.children);
+    for (const pushed of node.children) stack.push(pushed);
   }
   return out;
 }

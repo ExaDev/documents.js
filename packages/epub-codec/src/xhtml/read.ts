@@ -56,6 +56,7 @@ import {
   HORIZONTAL_RULE_STYLE_ID,
   MONOSPACE_FONT_FAMILY,
 } from "./style-constants";
+import { appendAll } from "./append-all";
 
 // Every container this package maps transparently (li, blockquote, aside, div/section/..., and the top-level body itself) is, per the XHTML content model, legally allowed to mix real block-level children with bare phrasing content (text and inline markup with no block wrapper) as siblings — <li>text<ul>...</ul></li> is exactly as real as <li><p>text</p><ul>...</ul></li>, and both idioms appear in real EPUBs. A dispatcher that only recurses into element children whose own tag it recognises as a block would silently drop the phrasing case outright: any stray text node sitting among block siblings is skipped, wherever it falls. This walks the children in source order instead, accumulating a run of phrasing content into its own implicit paragraph (dropped if it produces no runs) and flushing it the moment a real block-level element is reached — the same "anonymous block box" rule every browser's own HTML block-formatting context applies to inline content sitting beside block siblings. Every block-level dispatch point in this module (a <p>'s own children, a <li>'s, a <blockquote>'s, an <aside>'s, and every other container's default passthrough) reaches content exclusively through this one function; nothing else in the module walks a raw children array directly.
 export function readXhtmlBody(
@@ -153,7 +154,7 @@ function readContainerChildren(
   for (const node of nodes) {
     if (node.type === "element" && BLOCK_LEVEL_TAGS.has(node.tag)) {
       flush();
-      blocks.push(...readBlockElement(node, state));
+      appendAll(blocks, readBlockElement(node, state));
       continue;
     }
     // No element/text-like filter is needed here: buildInlineRuns (called from flush() above) already skips any node that is neither text-like nor an element (a comment, declaration, or processing instruction), so collecting every remaining node into segment unconditionally costs nothing a guard here could meaningfully save.
@@ -366,8 +367,8 @@ function readPreRuns(
     flush();
     const startRun = runs.length;
     const nested = readPreRuns(node.children, context);
-    runs.push(...nested.runs);
-    constructs.push(...rebaseConstructs(nested.constructs, startRun));
+    appendAll(runs, nested.runs);
+    appendAll(constructs, rebaseConstructs(nested.constructs, startRun));
     if (footnoteName !== undefined) {
       constructs.push({
         descriptor: {
@@ -477,25 +478,26 @@ function readList(element: XmlElement, state: BuildState): ContentBlock[] {
   let strayNodes: XmlNode[] = [];
   for (const child of element.children) {
     if (child.type === "element" && child.tag === "li") {
-      blocks.push(
-        ...flushListStrayContent(strayNodes, previousItem, element.tag, state),
+      appendAll(
+        blocks,
+        flushListStrayContent(strayNodes, previousItem, element.tag, state),
       );
       strayNodes = [];
       const itemId = state.minter.mintItemId();
       previousItem = { numId, level, itemId };
-      blocks.push(
-        ...readContainerChildren(
-          child.children,
-          withListItem(withDirection(state, child), previousItem),
-        ),
-      );
+      for (const value of readContainerChildren(
+        child.children,
+        withListItem(withDirection(state, child), previousItem),
+      ))
+        blocks.push(value);
       continue;
     }
     // The HTML Standard's own content model for <ul>/<ol> is "Zero or more li and script-supporting elements", explicitly naming <script>/<template> as legal direct children alongside <li> — but no separate isInertElement pre-filter is needed here to keep them out of recovered content: buildInlineRuns' own appendElement (called via flushListStrayContent's readContainerChildren below) already carries the identical isInertElement check and skips <script>/<template>/<style>/<noscript> at that point instead, contributing zero runs and zero blocks regardless of which layer catches it. reportInertElementSkip's own dedicated diagnostic for <noscript> specifically (the one member of the set whose subtree can be genuine document content) still fires from that deeper call, at exactly the same single occurrence a pre-filter here would have produced, since a stray collection whose only content resolves to zero blocks never reaches flushListStrayContent's own LIST_CONTENT_OUTSIDE_ITEM diagnostic either way.
     strayNodes.push(child);
   }
-  blocks.push(
-    ...flushListStrayContent(strayNodes, previousItem, element.tag, state),
+  appendAll(
+    blocks,
+    flushListStrayContent(strayNodes, previousItem, element.tag, state),
   );
   return blocks;
 }
@@ -545,35 +547,32 @@ function readDefinitionListEntries(
   const blocks: ContentBlock[] = [];
   let strayNodes: XmlNode[] = [];
   const flushStray = (): void => {
-    blocks.push(...flushDefinitionListStrayContent(strayNodes, state));
+    appendAll(blocks, flushDefinitionListStrayContent(strayNodes, state));
     strayNodes = [];
   };
   for (const child of nodes) {
     if (child.type === "element" && child.tag === "dt") {
       flushStray();
       // <dt> is Flow content per the HTML Standard: block-level content inside one is real, conformant markup, not something to flatten to a single inline paragraph and lose (ExaDev/documents.js#1023).
-      blocks.push(
-        ...readContainerChildren(child.children, withDirection(state, child)),
+      appendAll(
+        blocks,
+        readContainerChildren(child.children, withDirection(state, child)),
       );
       continue;
     }
     if (child.type === "element" && child.tag === "dd") {
       flushStray();
       // Same reasoning as <dt> above, plus DEFINITION_BODY_INDENT_PT threaded through withExtraIndent so every paragraph the descent produces — not only a single top-level one — picks up the definition-body offset.
-      blocks.push(
-        ...readContainerChildren(
-          child.children,
-          withExtraIndent(
-            withDirection(state, child),
-            DEFINITION_BODY_INDENT_PT,
-          ),
-        ),
-      );
+      for (const value of readContainerChildren(
+        child.children,
+        withExtraIndent(withDirection(state, child), DEFINITION_BODY_INDENT_PT),
+      ))
+        blocks.push(value);
       continue;
     }
     if (child.type === "element" && child.tag === "div") {
       flushStray();
-      blocks.push(...readDefinitionListEntries(child.children, state));
+      appendAll(blocks, readDefinitionListEntries(child.children, state));
       continue;
     }
     // No isInertElement pre-filter is needed here either: flushDefinitionListStrayContent's own readContainerChildren call already carries the identical check (via buildInlineRuns' appendElement), skipping a <script>/<template>/<style>/<noscript> child at that deeper point instead, with reportInertElementSkip's own <noscript> diagnostic still firing from there at exactly the same single occurrence.

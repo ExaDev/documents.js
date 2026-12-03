@@ -194,8 +194,9 @@ function appendNested(
   const { runs, constructs } = acc;
   const offset = runs.length;
   const nested = buildInlineRuns(element.children, style, context);
-  runs.push(...nested.runs);
-  constructs.push(...rebaseConstructs(nested.constructs, offset));
+  for (const pushed of nested.runs) runs.push(pushed);
+  for (const pushed of rebaseConstructs(nested.constructs, offset))
+    constructs.push(pushed);
 }
 
 function appendAnchor(
@@ -212,8 +213,9 @@ function appendAnchor(
   if (target !== undefined) {
     const startRun = runs.length;
     const nested = buildInlineRuns(element.children, style, context);
-    runs.push(...nested.runs);
-    constructs.push(...rebaseConstructs(nested.constructs, startRun));
+    for (const pushed of nested.runs) runs.push(pushed);
+    for (const pushed of rebaseConstructs(nested.constructs, startRun))
+      constructs.push(pushed);
     constructs.push({
       descriptor:
         target.anchorType === "footnote"
@@ -238,7 +240,8 @@ function appendAnchor(
   for (const run of nested.runs) {
     runs.push({ ...run, hyperlink: href });
   }
-  constructs.push(...rebaseConstructs(nested.constructs, offset));
+  for (const pushed of rebaseConstructs(nested.constructs, offset))
+    constructs.push(pushed);
   if (
     sameDocumentFragment(href) === undefined &&
     !/^[a-z][a-z0-9+.-]*:/iu.test(href)
