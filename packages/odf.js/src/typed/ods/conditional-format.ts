@@ -610,7 +610,7 @@ export function readConditionalFormats(
   )) {
     const result = readConditionalFormat(formatEl, pkg);
     if (result.promoted) {
-      formats.push(...result.formats);
+      for (const pushed of result.formats) formats.push(pushed);
     } else {
       residueElements.push({
         type: "element",

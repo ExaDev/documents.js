@@ -182,7 +182,8 @@ function readCellText(
     if (index > 0) {
       runs.push({ text: "\n" });
     }
-    runs.push(...readOdfParagraph(paragraph, pkg).runs);
+    for (const pushed of readOdfParagraph(paragraph, pkg).runs)
+      runs.push(pushed);
   });
   const displayText = runs.map((run) => run.text).join("");
   return { runs, displayText };
@@ -787,7 +788,8 @@ export function readOdsContent(pkg: Package): OdsDocument {
     if (result.sheet !== undefined) {
       sheets.push(result.sheet);
     }
-    conditionalFormatResidue.push(...result.conditionalFormatResidue);
+    for (const pushed of result.conditionalFormatResidue)
+      conditionalFormatResidue.push(pushed);
   }
 
   const definitions: Record<string, DefinitionEntry> = {};

@@ -140,7 +140,7 @@ function splitChildrenAt(
     if (right !== undefined) {
       after.push(right);
     }
-    after.push(...children.slice(index + 1));
+    for (const pushed of children.slice(index + 1)) after.push(pushed);
     return { before, after };
   }
 

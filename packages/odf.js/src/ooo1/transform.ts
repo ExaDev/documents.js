@@ -390,7 +390,7 @@ function transformNodes(
       out.push(node);
       continue;
     }
-    out.push(...transformElement(node, context));
+    for (const pushed of transformElement(node, context)) out.push(pushed);
   }
   return out;
 }

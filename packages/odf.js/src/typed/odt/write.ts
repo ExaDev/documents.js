@@ -552,7 +552,8 @@ function writeSectionBlocks(
           );
         }
         open.lastParagraph.children.push(open.spliceEnd());
-        currentOut().push(...open.children);
+        const enclosing = currentOut();
+        for (const node of open.children) enclosing.push(node);
       } else if (open.descriptor.kind === "division") {
         currentOut().push(
           writeOdfDivision(open.descriptor, open.children, divisionContext),

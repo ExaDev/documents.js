@@ -120,7 +120,7 @@ export function canonicalCellRuns(cell: ContentSheetCell): ContentRun[] {
     if (index > 0) {
       combined.push({ text: "\n" });
     }
-    combined.push(...group);
+    for (const pushed of group) combined.push(pushed);
   });
   return combined;
 }

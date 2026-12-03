@@ -221,7 +221,7 @@ function readAnchoredFrameSources(
       blocks.push(embeddedBlock);
       return;
     }
-    blocks.push(...shape.blocks);
+    for (const pushed of shape.blocks) blocks.push(pushed);
   };
   for (const child of paragraphElement.children) {
     if (child.type !== "element") {
@@ -351,7 +351,8 @@ function readBlocks(
     } else if (node.tag === "text:section") {
       const startIndex = baseIndex + blocks.length;
       const order = state.order++;
-      blocks.push(...readBlocks(node.children, pkg, state, startIndex));
+      for (const pushed of readBlocks(node.children, pkg, state, startIndex))
+        blocks.push(pushed);
       state.wrapperExtents.push({
         startIndex,
         endIndex: baseIndex + blocks.length,
@@ -372,11 +373,10 @@ function readBlocks(
         (child): child is XmlElement =>
           child.type === "element" && child.tag === "text:index-body",
       );
-      blocks.push(
-        ...(body === undefined
-          ? []
-          : readBlocks(body.children, pkg, state, startIndex)),
-      );
+      for (const pushed of body === undefined
+        ? []
+        : readBlocks(body.children, pkg, state, startIndex))
+        blocks.push(pushed);
       state.wrapperExtents.push({
         startIndex,
         endIndex: baseIndex + blocks.length,
@@ -384,12 +384,17 @@ function readBlocks(
         descriptor: odfIndexControlDescriptor(node),
       });
     } else if (node.tag === "text:index-title") {
-      blocks.push(
-        ...readBlocks(node.children, pkg, state, baseIndex + blocks.length),
-      );
+      for (const pushed of readBlocks(
+        node.children,
+        pkg,
+        state,
+        baseIndex + blocks.length,
+      ))
+        blocks.push(pushed);
     } else if (node.tag === "office:forms") {
       // Form controls in an ordinary text document: point contentControl constructs in pre-order, through the same form-tree walker the odb reader uses (typed/shared/forms.ts). ODF form controls have no rendered block extent — their geometry lives in the drawing layer's draw:control elements, which no reader resolves — so these are point pairs, safe to emit directly: a marker sequence is transparent to the bracket-matching splice pass, which counts them as blocks at their own indices.
-      blocks.push(...readOdfFormControlConstructs(node, "odt"));
+      for (const pushed of readOdfFormControlConstructs(node, "odt"))
+        blocks.push(pushed);
       // The XForms half of the same container: an xforms:model is a whole form definition this vocabulary has no analogue for, so it quarantines at the package tier (all models of the document under one key) rather than degrading to a control it is not.
       addOdfPackageResidue(
         state.packageResidue,

@@ -440,7 +440,8 @@ export function splitStyleProperties(
       ATTRIBUTES_BY_PROPERTY_TYPE,
     );
     const bucket = attributesByType.get(target) ?? [];
-    bucket.push(...expandPropertyAttribute(attribute));
+    for (const pushed of expandPropertyAttribute(attribute))
+      bucket.push(pushed);
     attributesByType.set(target, bucket);
   }
 
@@ -489,8 +490,8 @@ export function mergeStyleProperties(children: readonly XmlNode[]): {
       ALL_PROPERTIES_ELEMENT_TAGS.has(child.tag)
     ) {
       found = true;
-      attributes.push(...child.attributes);
-      propertyChildren.push(...child.children);
+      for (const pushed of child.attributes) attributes.push(pushed);
+      for (const pushed of child.children) propertyChildren.push(pushed);
       continue;
     }
     rest.push(child);
