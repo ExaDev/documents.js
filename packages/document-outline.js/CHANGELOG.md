@@ -1,3 +1,15 @@
+## [3.10.94](https://github.com/ExaDev/documents.js/compare/document-outline.js%403.10.93...document-outline.js%403.10.94) (2026-12-03)
+
+### Bug Fixes
+
+* **document-outline.js:** push and decode a list without spreading it into the call ([4ebb5ac](https://github.com/ExaDev/documents.js/commit/4ebb5ac25d8a3252ad4fc9ec804d4dd3b8d3be4f))
+
+
+### Dependencies
+
+- Updated document-schema.js to 7.16.6
+- Updated pdf-codec to 5.10.8
+
 ## [3.10.93](https://github.com/ExaDev/documents.js/compare/document-outline.js%403.10.92...document-outline.js%403.10.93) (2026-12-03)
 
 ### Bug Fixes

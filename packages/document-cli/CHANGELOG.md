@@ -1,3 +1,17 @@
+## [5.12.198](https://github.com/ExaDev/documents.js/compare/document-cli%405.12.197...document-cli%405.12.198) (2026-12-03)
+
+### Bug Fixes
+
+* **document-cli:** push and decode a list without spreading it into the call ([422cf2f](https://github.com/ExaDev/documents.js/commit/422cf2f9db97b1b76dab1f177cec878b748f97bb))
+
+
+### Dependencies
+
+- Updated document-schema.js to 7.16.6
+- Updated odf.js to 11.2.10
+- Updated document-outline.js to 3.10.94
+- Updated documents.js to 14.12.13
+
 ## [5.12.197](https://github.com/ExaDev/documents.js/compare/document-cli%405.12.196...document-cli%405.12.197) (2026-12-03)
 
 ### Bug Fixes

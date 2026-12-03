@@ -1,3 +1,12 @@
+## [1.6.195](https://github.com/ExaDev/documents.js/compare/document-compute.js%401.6.194...document-compute.js%401.6.195) (2026-12-03)
+
+
+### Dependencies
+
+- Updated document-schema.js to 7.16.6
+- Updated markdown-codec to 11.2.6
+- Updated documents.js to 14.12.13
+
 ## [1.6.194](https://github.com/ExaDev/documents.js/compare/document-compute.js%401.6.193...document-compute.js%401.6.194) (2026-12-03)
 
 ### Bug Fixes

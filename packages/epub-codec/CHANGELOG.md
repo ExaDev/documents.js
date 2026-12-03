@@ -1,3 +1,15 @@
+## [5.1.23](https://github.com/ExaDev/documents.js/compare/epub-codec%405.1.22...epub-codec%405.1.23) (2026-12-03)
+
+### Bug Fixes
+
+* **epub-codec:** push and decode a list without spreading it into the call ([9662f17](https://github.com/ExaDev/documents.js/commit/9662f178c71197d7a370e0a899862c0bff57c686))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+
 ## [5.1.22](https://github.com/ExaDev/documents.js/compare/epub-codec%405.1.21...epub-codec%405.1.22) (2026-11-25)
 
 ### Build System

@@ -1,3 +1,16 @@
+## [4.16.11](https://github.com/ExaDev/documents.js/compare/xls-codec%404.16.10...xls-codec%404.16.11) (2026-12-03)
+
+### Bug Fixes
+
+* **xls-codec:** push and decode a list without spreading it into the call ([525f068](https://github.com/ExaDev/documents.js/commit/525f06867fabb59bf521f497f5d063c43b67c498))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+- Updated archive-codec to 1.11.31
+
 ## [4.16.10](https://github.com/ExaDev/documents.js/compare/xls-codec%404.16.9...xls-codec%404.16.10) (2026-11-25)
 
 

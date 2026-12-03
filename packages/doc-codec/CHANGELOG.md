@@ -1,3 +1,16 @@
+## [6.1.30](https://github.com/ExaDev/documents.js/compare/doc-codec%406.1.29...doc-codec%406.1.30) (2026-12-03)
+
+### Bug Fixes
+
+* **doc-codec:** push and decode a list without spreading it into the call ([ec3d089](https://github.com/ExaDev/documents.js/commit/ec3d0896f98d5488bc617fa021b288e342826d41))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+- Updated archive-codec to 1.11.31
+
 ## [6.1.29](https://github.com/ExaDev/documents.js/compare/doc-codec%406.1.28...doc-codec%406.1.29) (2026-12-03)
 
 ### Bug Fixes

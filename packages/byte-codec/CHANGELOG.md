@@ -1,3 +1,9 @@
+## [2.1.2](https://github.com/ExaDev/documents.js/compare/byte-codec%402.1.1...byte-codec%402.1.2) (2026-12-03)
+
+### Tests
+
+* **byte-codec:** push and decode a list without spreading it into the call ([62073e4](https://github.com/ExaDev/documents.js/commit/62073e4bf9da36f06201620ab66da21d83f2ebb4))
+
 ## [2.1.1](https://github.com/ExaDev/documents.js/compare/byte-codec%402.1.0...byte-codec%402.1.1) (2026-11-25)
 
 ### Reverts

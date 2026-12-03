@@ -1,3 +1,15 @@
+## [1.0.127](https://github.com/ExaDev/documents.js/compare/pdf-raster-cpu%401.0.126...pdf-raster-cpu%401.0.127) (2026-12-03)
+
+### Bug Fixes
+
+* **pdf-raster-cpu:** push and decode a list without spreading it into the call ([2c931f0](https://github.com/ExaDev/documents.js/commit/2c931f01da3a7238ccec835b6caccc8a33112fcd))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated pdf-codec to 5.10.8
+
 ## [1.0.126](https://github.com/ExaDev/documents.js/compare/pdf-raster-cpu%401.0.125...pdf-raster-cpu%401.0.126) (2026-12-03)
 
 

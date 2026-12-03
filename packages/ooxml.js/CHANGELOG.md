@@ -1,3 +1,16 @@
+## [12.2.42](https://github.com/ExaDev/documents.js/compare/ooxml.js%4012.2.41...ooxml.js%4012.2.42) (2026-12-03)
+
+### Bug Fixes
+
+* **ooxml.js:** push and decode a list without spreading it into the call ([546173e](https://github.com/ExaDev/documents.js/commit/546173ef50b8ab71e72852833934e8c20769e169))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+- Updated archive-codec to 1.11.31
+
 ## [12.2.41](https://github.com/ExaDev/documents.js/compare/ooxml.js%4012.2.40...ooxml.js%4012.2.41) (2026-12-03)
 
 ### Bug Fixes

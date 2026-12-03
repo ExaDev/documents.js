@@ -1,3 +1,15 @@
+## [5.10.8](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.7...pdf-codec%405.10.8) (2026-12-03)
+
+### Bug Fixes
+
+* **pdf-codec:** push and decode a list without spreading it into the call ([4138f6b](https://github.com/ExaDev/documents.js/commit/4138f6b57a229d7bcded435c581db720a582abab))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+
 ## [5.10.7](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.6...pdf-codec%405.10.7) (2026-12-03)
 
 ### Bug Fixes

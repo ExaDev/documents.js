@@ -1,3 +1,18 @@
+## [4.14.253](https://github.com/ExaDev/documents.js/compare/document-mcp%404.14.252...document-mcp%404.14.253) (2026-12-03)
+
+### Tests
+
+* **document-mcp:** push and decode a list without spreading it into the call ([32e401a](https://github.com/ExaDev/documents.js/commit/32e401a4bbcb1462851f32341db0529ad03062e1))
+
+
+### Dependencies
+
+- Updated document-schema.js to 7.16.6
+- Updated odf.js to 11.2.10
+- Updated wpd-codec to 5.1.28
+- Updated documents.js to 14.12.13
+- Updated document-operations to 1.1.248
+
 ## [4.14.252](https://github.com/ExaDev/documents.js/compare/document-mcp%404.14.251...document-mcp%404.14.252) (2026-12-03)
 
 

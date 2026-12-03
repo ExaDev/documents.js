@@ -1,3 +1,9 @@
+## [7.16.6](https://github.com/ExaDev/documents.js/compare/document-schema.js%407.16.5...document-schema.js%407.16.6) (2026-12-03)
+
+### Bug Fixes
+
+* **document-schema.js:** push and decode a list without spreading it into the call ([2ba4203](https://github.com/ExaDev/documents.js/commit/2ba4203eb54f67e20c06ee6962bd5c639293882a))
+
 ## [7.16.5](https://github.com/ExaDev/documents.js/compare/document-schema.js%407.16.4...document-schema.js%407.16.5) (2026-11-25)
 
 ### Build System

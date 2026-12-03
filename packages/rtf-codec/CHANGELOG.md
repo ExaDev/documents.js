@@ -1,3 +1,16 @@
+## [8.1.31](https://github.com/ExaDev/documents.js/compare/rtf-codec%408.1.30...rtf-codec%408.1.31) (2026-12-03)
+
+### Bug Fixes
+
+* **rtf-codec:** push and decode a list without spreading it into the call ([9081bd5](https://github.com/ExaDev/documents.js/commit/9081bd5238407e444e66790e8d5e401ff8549a86))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+- Updated archive-codec to 1.11.31
+
 ## [8.1.30](https://github.com/ExaDev/documents.js/compare/rtf-codec%408.1.29...rtf-codec%408.1.30) (2026-12-03)
 
 ### Bug Fixes

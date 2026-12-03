@@ -1,3 +1,26 @@
+## [14.12.13](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.12...documents.js%4014.12.13) (2026-12-03)
+
+### Bug Fixes
+
+* **documents.js:** push and decode a list without spreading it into the call ([a1d09b8](https://github.com/ExaDev/documents.js/commit/a1d09b80b7dd40e2add3b739443d55fa01ec2328))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+- Updated archive-codec to 1.11.31
+- Updated epub-codec to 5.1.23
+- Updated markdown-codec to 11.2.6
+- Updated odf.js to 11.2.10
+- Updated pdf-codec to 5.10.8
+- Updated doc-codec to 6.1.30
+- Updated ooxml.js to 12.2.42
+- Updated ppt-codec to 2.2.30
+- Updated rtf-codec to 8.1.31
+- Updated wpd-codec to 5.1.28
+- Updated xls-codec to 4.16.11
+
 ## [14.12.12](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.11...documents.js%4014.12.12) (2026-12-03)
 
 ### Bug Fixes

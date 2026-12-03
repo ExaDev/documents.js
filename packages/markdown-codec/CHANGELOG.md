@@ -1,3 +1,15 @@
+## [11.2.6](https://github.com/ExaDev/documents.js/compare/markdown-codec%4011.2.5...markdown-codec%4011.2.6) (2026-12-03)
+
+### Bug Fixes
+
+* **markdown-codec:** push and decode a list without spreading it into the call ([ee76874](https://github.com/ExaDev/documents.js/commit/ee768744ecff85284f0bdf98c12a12e97cb492c1))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+
 ## [11.2.5](https://github.com/ExaDev/documents.js/compare/markdown-codec%4011.2.4...markdown-codec%4011.2.5) (2026-11-25)
 
 ### Build System

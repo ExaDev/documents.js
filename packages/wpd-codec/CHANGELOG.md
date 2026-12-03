@@ -1,3 +1,16 @@
+## [5.1.28](https://github.com/ExaDev/documents.js/compare/wpd-codec%405.1.27...wpd-codec%405.1.28) (2026-12-03)
+
+### Bug Fixes
+
+* **wpd-codec:** push and decode a list without spreading it into the call ([ab0bf63](https://github.com/ExaDev/documents.js/commit/ab0bf6392c9bc081650ba85835c70ccc5248806b))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+- Updated archive-codec to 1.11.31
+
 ## [5.1.27](https://github.com/ExaDev/documents.js/compare/wpd-codec%405.1.26...wpd-codec%405.1.27) (2026-11-25)
 
 ### Build System

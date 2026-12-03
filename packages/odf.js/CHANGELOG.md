@@ -1,3 +1,15 @@
+## [11.2.10](https://github.com/ExaDev/documents.js/compare/odf.js%4011.2.9...odf.js%4011.2.10) (2026-12-03)
+
+### Bug Fixes
+
+* **odf.js:** push and decode a list without spreading it into the call ([045967f](https://github.com/ExaDev/documents.js/commit/045967f657120b6c44b686dcbe68efb90ba179bc))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+
 ## [11.2.9](https://github.com/ExaDev/documents.js/compare/odf.js%4011.2.8...odf.js%4011.2.9) (2026-12-03)
 
 ### Tests

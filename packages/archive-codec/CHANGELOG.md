@@ -1,3 +1,10 @@
+## [1.11.31](https://github.com/ExaDev/documents.js/compare/archive-codec%401.11.30...archive-codec%401.11.31) (2026-12-03)
+
+
+### Dependencies
+
+- Updated document-schema.js to 7.16.6
+
 ## [1.11.30](https://github.com/ExaDev/documents.js/compare/archive-codec%401.11.29...archive-codec%401.11.30) (2026-11-25)
 
 

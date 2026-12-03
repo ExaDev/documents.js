@@ -1,3 +1,16 @@
+## [2.2.30](https://github.com/ExaDev/documents.js/compare/ppt-codec%402.2.29...ppt-codec%402.2.30) (2026-12-03)
+
+### Bug Fixes
+
+* **ppt-codec:** push and decode a list without spreading it into the call ([ab595d1](https://github.com/ExaDev/documents.js/commit/ab595d1e0c779da0ec72ceaf28fc506dc2416681))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.2
+- Updated document-schema.js to 7.16.6
+- Updated archive-codec to 1.11.31
+
 ## [2.2.29](https://github.com/ExaDev/documents.js/compare/ppt-codec%402.2.28...ppt-codec%402.2.29) (2026-12-03)
 
 ### Bug Fixes
