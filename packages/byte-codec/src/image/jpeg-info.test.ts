@@ -12,7 +12,9 @@ function buildJpeg(segments: readonly Segment[]): Uint8Array<ArrayBuffer> {
     bytes.push(0xff, segment.marker);
     if ("payload" in segment) {
       const length = segment.payload.length + 2;
-      bytes.push((length >> 8) & 0xff, length & 0xff, ...segment.payload);
+      bytes.push((length >> 8) & 0xff);
+      bytes.push(length & 0xff);
+      for (const value of segment.payload) bytes.push(value);
     }
   }
   return new Uint8Array(bytes);

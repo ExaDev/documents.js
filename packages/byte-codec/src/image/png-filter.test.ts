@@ -380,7 +380,8 @@ function referenceFilter(
         bestRow = row;
       }
     }
-    out.push(bestType, ...bestRow);
+    out.push(bestType);
+    for (const value of bestRow) out.push(value);
   }
   return out;
 }
