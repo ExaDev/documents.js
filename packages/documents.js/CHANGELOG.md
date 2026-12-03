@@ -1,3 +1,9 @@
+## [14.12.15](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.14...documents.js%4014.12.15) (2026-12-03)
+
+### Bug Fixes
+
+* **documents.js:** join a cell-drawn border through its corner squares ([0173dd9](https://github.com/ExaDev/documents.js/commit/0173dd945bea29fd35c3c6b83e843a1e513efd6c))
+
 ## [14.12.14](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.13...documents.js%4014.12.14) (2026-12-03)
 
 
