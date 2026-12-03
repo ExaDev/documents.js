@@ -44,7 +44,9 @@ describe("rtf-codec under the Cloudflare Workers runtime", () => {
   it("writeRtf round-trips that package back to bytes containing the heading text", () => {
     const { documentPackage } = readRtf(source);
     const written = writeRtf(documentPackage);
-    expect(String.fromCharCode(...written)).toContain("A Heading");
+    expect(
+      Array.from(written, (unit) => String.fromCharCode(unit)).join(""),
+    ).toContain("A Heading");
   });
 
   it("flattens a package to exactly the document readRtfContent produces", () => {
@@ -74,7 +76,9 @@ describe("rtf-codec under the Cloudflare Workers runtime", () => {
         },
       ],
     });
-    expect(String.fromCharCode(...written)).toContain("89504e470d0a1a0a");
+    expect(
+      Array.from(written, (unit) => String.fromCharCode(unit)).join(""),
+    ).toContain("89504e470d0a1a0a");
   });
 
   it("round-trips an embedded object through a real [MS-CFB] compound file, built and read entirely inside the isolate", () => {
@@ -103,13 +107,15 @@ describe("rtf-codec under the Cloudflare Workers runtime", () => {
       ],
     };
     const written = writeRtfContent(document);
-    expect(String.fromCharCode(...written)).toContain("d0cf11e0a1b11ae1");
+    expect(
+      Array.from(written, (unit) => String.fromCharCode(unit)).join(""),
+    ).toContain("d0cf11e0a1b11ae1");
     const back = readRtfContent(written).document;
     const block =
       back.kind === "wordprocessing" ? back.sections[0]?.blocks[0] : undefined;
     expect(block?.kind).toBe("embeddedObject");
-    expect(block?.kind === "embeddedObject" ? block.document : undefined).toEqual(
-      embedded,
-    );
+    expect(
+      block?.kind === "embeddedObject" ? block.document : undefined,
+    ).toEqual(embedded);
   });
 });
