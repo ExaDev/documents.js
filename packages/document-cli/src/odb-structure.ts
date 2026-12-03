@@ -150,11 +150,12 @@ function formDefinitionLines(
     lines.push(`${indent(depth + 1)}(no controls)`);
   }
   for (const control of definition.controls) {
-    lines.push(...formControlLines(control, depth + 1));
+    for (const value of formControlLines(control, depth + 1)) lines.push(value);
   }
   // A sub-form is an ordinary `form:form` nested inside its parent's own element, carrying its own command against a different table or query — rendered with the identical shape one level in, since that is exactly what it is.
   for (const subForm of definition.subForms) {
-    lines.push(...formDefinitionLines(subForm, depth + 1, "subform"));
+    for (const value of formDefinitionLines(subForm, depth + 1, "subform"))
+      lines.push(value);
   }
   return lines;
 }
@@ -321,12 +322,18 @@ export function formatOdbReportLines(report: OdbReport): readonly string[] {
   if (report.mimeType !== undefined) {
     lines.push(`mime type: ${report.mimeType}`);
   }
-  lines.push(...reportBandLines(report.reportHeader, 0));
-  lines.push(...reportBandLines(report.pageHeader, 0));
-  lines.push(...report.groups.flatMap((group) => reportGroupLines(group, 0)));
-  lines.push(...reportBandLines(report.detail, 0));
-  lines.push(...reportBandLines(report.pageFooter, 0));
-  lines.push(...reportBandLines(report.reportFooter, 0));
-  lines.push(...reportFunctionLines(report.functions, 0));
+  for (const value of reportBandLines(report.reportHeader, 0))
+    lines.push(value);
+  for (const value of reportBandLines(report.pageHeader, 0)) lines.push(value);
+  for (const value of report.groups.flatMap((group) =>
+    reportGroupLines(group, 0),
+  ))
+    lines.push(value);
+  for (const value of reportBandLines(report.detail, 0)) lines.push(value);
+  for (const value of reportBandLines(report.pageFooter, 0)) lines.push(value);
+  for (const value of reportBandLines(report.reportFooter, 0))
+    lines.push(value);
+  for (const value of reportFunctionLines(report.functions, 0))
+    lines.push(value);
   return lines;
 }
