@@ -269,7 +269,7 @@ export function findCut(
       maxGap = Math.max(maxGap, gap);
     } else {
       const last = groups[groups.length - 1];
-      last?.push(...band);
+      for (const pushed of band) last?.push(pushed);
     }
   }
   if (!cutSomewhere) return undefined;
