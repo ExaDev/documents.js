@@ -1,4 +1,4 @@
-import type { LayoutItem } from "pdf-codec";
+import type { LayoutItem, LayoutRect } from "pdf-codec";
 
 // The short-axis thickness under which a filled LayoutRect reads as a drawn line rather than a genuinely filled 2D block — see extractLineCandidates' own module comment for the real-world producer pattern this exists for. 3pt comfortably covers the observed 0.12-2.30pt range of real gridline-rect thicknesses while still excluding an ordinary filled cell/shading block, which is wide AND tall, not thin on exactly one axis.
 export const RECT_LINE_THICKNESS_TOLERANCE_PT = 3;
@@ -19,11 +19,14 @@ export interface LineSegment {
 
 // A stroke reaches this function as either of two genuinely different LayoutItem shapes, and both must be accepted for detection to behave identically across producers. pdf-codec's own interpret.ts recovers an open, single-straight-segment, stroke-only subpath as a real LayoutLine (its shape-pattern detection, see that package's own README), so a gridline written by src/layout/sheets.ts's renderGridlines comes back from a genuine PDF round trip as a LayoutLine — but a stroke that misses that pattern for any reason (several segments in one subpath, a subpath that is also filled) still arrives as a generic LayoutPath, and a LayoutDocument built by hand or by a producer other than readPdf may carry either. Accepting both is what makes a hand-built fixture and a real round-tripped document detect the same way.
 //
-// A third real shape joins these two: several production PDF generators draw a table's gridlines as a thin FILLED rectangle rather than a genuinely stroked line/path at all — confirmed directly against real-world documents, where every observed gridline rect measured 0.12-2.30pt thick on its short axis. RECT_LINE_THICKNESS_TOLERANCE_PT (below) draws the line between "this rect IS a drawn line, just filled instead of stroked" and "this rect is a genuinely filled 2D block" (a shaded cell background, a coloured panel) — a rect thin on exactly one axis is the former, read as one line segment along its long axis; a rect that is thin on neither axis, or equally thin/wide on both (a small square artefact, a corner joint), is neither and contributes nothing.
+// A third real shape joins these two: several production PDF generators draw a table's gridlines as a thin FILLED rectangle rather than a genuinely stroked line/path at all — confirmed directly against real-world documents, where every observed gridline rect measured 0.12-2.30pt thick on its short axis. RECT_LINE_THICKNESS_TOLERANCE_PT (below) draws the line between "this rect IS a drawn line, just filled instead of stroked" and "this rect is a genuinely filled 2D block" (a shaded cell background, a coloured panel) — a rect thin on exactly one axis is the former, read as one line segment along its long axis; a rect that is thin on neither axis (a filled block) contributes no segment.
+//
+// A rect as thin as a line on both axes and as wide as it is tall is a corner joint: a word processor exporting a table whose borders are drawn per cell stops each edge rect half a thickness short of the grid corner and fills the corner with a square of the rule's own thickness. On its own a joint is no segment, but it is part of the rule: each segment is extended over a joint that abuts one of its ends on its own centre line (`throughCornerJoints`), so the pieces of one border meet end to end and an edge reaches the rule crossing it, whatever the rule's thickness. Without that, a rule thicker than POSITION_DEDUPE_TOLERANCE_PT leaves a gap at every corner, and the pieces of a border beside a cell spanning several rows, which no rule crosses, are read as unrelated strokes, so the table's outer rectangle never closes.
 export function extractLineCandidates(
   items: readonly LayoutItem[],
 ): LineSegment[] {
   const segments: LineSegment[] = [];
+  const joints: LayoutRect[] = [];
   for (const item of items) {
     if (item.kind === "line") {
       segments.push({
@@ -60,7 +63,9 @@ export function extractLineCandidates(
       const isThinEnoughToBeALine =
         Math.min(item.widthPt, item.heightPt) <=
         RECT_LINE_THICKNESS_TOLERANCE_PT;
-      if (isThinEnoughToBeALine && item.widthPt > item.heightPt) {
+      if (isCornerJoint(item)) {
+        joints.push(item);
+      } else if (isThinEnoughToBeALine && item.widthPt > item.heightPt) {
         const midYPt = item.yPt + item.heightPt / 2;
         segments.push({
           item,
@@ -81,7 +86,150 @@ export function extractLineCandidates(
       }
     }
   }
-  return segments;
+  if (joints.length === 0) {
+    return segments;
+  }
+  const jointsByCell = jointsByUnitCell(joints);
+  return segments.map((segment) => throughCornerJoints(segment, jointsByCell));
+}
+
+/** Whether `rect` is a corner joint: as thin as a line on both axes, and as wide as it is tall to within the rounding a boundary's position is read to. */
+function isCornerJoint(rect: LayoutRect): boolean {
+  return (
+    Math.max(rect.widthPt, rect.heightPt) <= RECT_LINE_THICKNESS_TOLERANCE_PT &&
+    Math.abs(rect.widthPt - rect.heightPt) <= POSITION_DEDUPE_TOLERANCE_PT
+  );
+}
+
+/** The key of the one-point cell of the page `(xPt, yPt)` rounds into. */
+function unitCellKey(xPt: number, yPt: number): string {
+  return `${Math.round(xPt)}:${Math.round(yPt)}`;
+}
+
+/** `joints` by the one-point cell each one's centre rounds into, so a segment's end looks up the few joints near it rather than every joint on the page. */
+function jointsByUnitCell(
+  joints: readonly LayoutRect[],
+): ReadonlyMap<string, readonly LayoutRect[]> {
+  const byCell = new Map<string, LayoutRect[]>();
+  for (const joint of joints) {
+    const key = unitCellKey(
+      joint.xPt + joint.widthPt / 2,
+      joint.yPt + joint.heightPt / 2,
+    );
+    const cell = byCell.get(key);
+    if (cell === undefined) {
+      byCell.set(key, [joint]);
+    } else {
+      cell.push(joint);
+    }
+  }
+  return byCell;
+}
+
+/**
+ * `segment` extended over each corner joint abutting one of its ends on its own centre line.
+ *
+ * A joint abuts an end when its extent along the segment's axis starts within POSITION_DEDUPE_TOLERANCE_PT of the end and runs past it, and its centre lies within that tolerance of the segment's centre line. A joint is never more than RECT_LINE_THICKNESS_TOLERANCE_PT on a side, so its centre lies within that distance of an end it abuts, and only the cells that close to the end are read. An end is extended over one joint: a joint ends a stroke, so nothing past it is reached through it, and a gap wider than the joint lying in it stays a gap.
+ * @param segment - a candidate line segment
+ * @param jointsByCell - the page's joints, keyed as `jointsByUnitCell` keys them
+ * @returns the segment extended at each end a joint abuts, running low to high along its axis; a segment no joint abuts, or on neither axis, unchanged
+ */
+function throughCornerJoints(
+  segment: LineSegment,
+  jointsByCell: ReadonlyMap<string, readonly LayoutRect[]>,
+): LineSegment {
+  const horizontal =
+    Math.abs(segment.y2Pt - segment.y1Pt) <= AXIS_ALIGNMENT_TOLERANCE_PT;
+  const vertical =
+    Math.abs(segment.x2Pt - segment.x1Pt) <= AXIS_ALIGNMENT_TOLERANCE_PT;
+  if (horizontal === vertical) {
+    return segment;
+  }
+  // Along: the coordinate the segment runs along; across: its fixed centre line.
+  const acrossPt = horizontal
+    ? (segment.y1Pt + segment.y2Pt) / 2
+    : (segment.x1Pt + segment.x2Pt) / 2;
+  let lowPt = horizontal
+    ? Math.min(segment.x1Pt, segment.x2Pt)
+    : Math.min(segment.y1Pt, segment.y2Pt);
+  let highPt = horizontal
+    ? Math.max(segment.x1Pt, segment.x2Pt)
+    : Math.max(segment.y1Pt, segment.y2Pt);
+  const jointsNear = (alongPt: number): LayoutRect[] => {
+    const near: LayoutRect[] = [];
+    for (
+      let along = Math.floor(alongPt - RECT_LINE_THICKNESS_TOLERANCE_PT);
+      along <= Math.ceil(alongPt + RECT_LINE_THICKNESS_TOLERANCE_PT);
+      along++
+    ) {
+      for (
+        let across = Math.floor(acrossPt - POSITION_DEDUPE_TOLERANCE_PT);
+        across <= Math.ceil(acrossPt + POSITION_DEDUPE_TOLERANCE_PT);
+        across++
+      ) {
+        const key = horizontal
+          ? unitCellKey(along, across)
+          : unitCellKey(across, along);
+        const cell = jointsByCell.get(key);
+        if (cell !== undefined) {
+          for (const joint of cell) {
+            near.push(joint);
+          }
+        }
+      }
+    }
+    return near;
+  };
+  const extentOf = (joint: LayoutRect): { startPt: number; endPt: number } =>
+    horizontal
+      ? { startPt: joint.xPt, endPt: joint.xPt + joint.widthPt }
+      : { startPt: joint.yPt, endPt: joint.yPt + joint.heightPt };
+  const onCentreLine = (joint: LayoutRect): boolean =>
+    Math.abs(
+      (horizontal
+        ? joint.yPt + joint.heightPt / 2
+        : joint.xPt + joint.widthPt / 2) - acrossPt,
+    ) <= POSITION_DEDUPE_TOLERANCE_PT;
+  const originalLowPt = lowPt;
+  const originalHighPt = highPt;
+  for (const joint of jointsNear(originalHighPt)) {
+    const { startPt, endPt } = extentOf(joint);
+    if (
+      onCentreLine(joint) &&
+      startPt <= originalHighPt + POSITION_DEDUPE_TOLERANCE_PT &&
+      endPt > originalHighPt
+    ) {
+      highPt = Math.max(highPt, endPt);
+    }
+  }
+  for (const joint of jointsNear(originalLowPt)) {
+    const { startPt, endPt } = extentOf(joint);
+    if (
+      onCentreLine(joint) &&
+      endPt >= originalLowPt - POSITION_DEDUPE_TOLERANCE_PT &&
+      startPt < originalLowPt
+    ) {
+      lowPt = Math.min(lowPt, startPt);
+    }
+  }
+  if (lowPt === originalLowPt && highPt === originalHighPt) {
+    return segment;
+  }
+  return horizontal
+    ? {
+        item: segment.item,
+        x1Pt: lowPt,
+        y1Pt: acrossPt,
+        x2Pt: highPt,
+        y2Pt: acrossPt,
+      }
+    : {
+        item: segment.item,
+        x1Pt: acrossPt,
+        y1Pt: lowPt,
+        x2Pt: acrossPt,
+        y2Pt: highPt,
+      };
 }
 
 // Tolerance for treating a segment as exactly horizontal/vertical — generous enough to absorb the sub-point rounding a real PDF content-stream number format (4 decimal places, pdf-codec's serialize.ts) introduces on a round trip, tight enough that a genuinely diagonal line (a chart axis, a decorative rule) is never misread as a gridline.

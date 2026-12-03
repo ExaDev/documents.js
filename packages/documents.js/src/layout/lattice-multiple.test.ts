@@ -4,6 +4,7 @@ import {
   MAX_STROKES_PER_AXIS,
   detectGridLattice,
   detectGridLattices,
+  extractLineCandidates,
 } from "./lattice";
 
 const BLACK = { r: 0, g: 0, b: 0 };
@@ -15,6 +16,15 @@ function line(
   y2Pt: number,
 ): LayoutItem {
   return { kind: "line", x1Pt, y1Pt, x2Pt, y2Pt, color: BLACK, widthPt: 1 };
+}
+
+function rect(
+  xPt: number,
+  yPt: number,
+  widthPt: number,
+  heightPt: number,
+): LayoutItem {
+  return { kind: "rect", xPt, yPt, widthPt, heightPt, fill: BLACK };
 }
 
 describe("detectGridLattices: several tables drawn on one page", () => {
@@ -184,5 +194,113 @@ describe("a page drawing more strokes on one axis than clustering reads", () => 
 
     expect(detectGridLattices(grid)).toHaveLength(1);
     expect(detectGridLattices([...grid, ...flood])).toEqual([]);
+  });
+});
+
+describe("detectGridLattices: borders drawn as filled rects meeting at corner squares", () => {
+  /**
+   * The items of a table whose every cell edge is a filled rect `thicknessPt` thick, stopping half a thickness short of each grid corner, and whose every corner is a filled square of that side, as a word processor's PDF export draws a table. The last column is one cell spanning every row but the header, so the row rules stop at it and the pieces of its right border between them meet no rule.
+   * @param rowsDescPt - the row boundaries, top first
+   * @param thicknessPt - the side of each corner square and the short side of each edge rect
+   * @returns the edge rects and corner squares
+   */
+  function cellBorderedTable(
+    rowsDescPt: readonly number[],
+    thicknessPt: number,
+  ): LayoutItem[] {
+    const columnsPt = [0, 100, 200, 300];
+    const half = thicknessPt / 2;
+    const items: LayoutItem[] = [];
+    rowsDescPt.forEach((yPt, rowIndex) => {
+      const insideMergedCell = rowIndex > 1 && rowIndex < rowsDescPt.length - 1;
+      columnsPt.slice(1).forEach((rightPt, index) => {
+        const leftPt = columnsPt[index]!;
+        if (insideMergedCell && index === columnsPt.length - 2) {
+          return;
+        }
+        items.push(
+          rect(
+            leftPt + half,
+            yPt - half,
+            rightPt - leftPt - thicknessPt,
+            thicknessPt,
+          ),
+        );
+      });
+    });
+    for (const xPt of columnsPt) {
+      for (const yPt of rowsDescPt) {
+        items.push(rect(xPt - half, yPt - half, thicknessPt, thicknessPt));
+      }
+      rowsDescPt.slice(1).forEach((bottomPt, index) => {
+        const topPt = rowsDescPt[index]!;
+        items.push(
+          rect(
+            xPt - half,
+            bottomPt + half,
+            thicknessPt,
+            topPt - bottomPt - thicknessPt,
+          ),
+        );
+      });
+    }
+    return items;
+  }
+
+  // Header, three rows of the first two columns, and the merged last column.
+  const REGION_COUNT = 3 + 3 * 2 + 1;
+
+  it("reads a border whose corner squares are wider than the tolerance pieces of one boundary are joined by", () => {
+    const rowsDescPt = [100, 80, 62, 44, 26];
+    const [lattice] = detectGridLattices(cellBorderedTable(rowsDescPt, 0.96));
+
+    expect(lattice?.rowBoundariesDescPt).toEqual(rowsDescPt);
+    expect(lattice?.columnBoundariesAscPt).toEqual([0, 100, 200, 300]);
+    expect(lattice?.regions).toHaveLength(REGION_COUNT);
+    expect(lattice?.regions).toContainEqual({
+      rowStart: 1,
+      rowEnd: 4,
+      colStart: 2,
+      colEnd: 3,
+    });
+  });
+
+  it("counts the corner squares towards a border's coverage, so rows set close together still divide", () => {
+    const rowsDescPt = [100, 90, 82, 74, 66];
+    const [lattice] = detectGridLattices(cellBorderedTable(rowsDescPt, 0.96));
+
+    expect(lattice?.rowBoundariesDescPt).toEqual(rowsDescPt);
+    expect(lattice?.regions).toHaveLength(REGION_COUNT);
+  });
+
+  it("joins edges to the rules they meet through a corner square thicker than the crossing tolerance", () => {
+    const rowsDescPt = [100, 80, 62, 44, 26];
+    const [lattice] = detectGridLattices(cellBorderedTable(rowsDescPt, 1.2));
+
+    expect(lattice?.rowBoundariesDescPt).toEqual(rowsDescPt);
+    expect(lattice?.regions).toHaveLength(REGION_COUNT);
+  });
+
+  it("does not bridge a gap wider than the square lying in it", () => {
+    const pieces = [
+      rect(0, 99.5, 40, 1),
+      rect(40, 99.5, 1, 1),
+      rect(45, 99.5, 55, 1),
+    ];
+
+    expect(
+      extractLineCandidates(pieces).map(({ x1Pt, x2Pt }) => [x1Pt, x2Pt]),
+    ).toEqual([
+      [0, 41],
+      [45, 100],
+    ]);
+  });
+
+  it("does not extend an edge by a square off its centre line", () => {
+    const pieces = [rect(0, 99.5, 40, 1), rect(40, 101, 1, 1)];
+
+    expect(
+      extractLineCandidates(pieces).map(({ x1Pt, x2Pt }) => [x1Pt, x2Pt]),
+    ).toEqual([[0, 40]]);
   });
 });
