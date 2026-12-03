@@ -62,7 +62,7 @@ function collectBlockText(block: ContentBlock): readonly string[] {
     for (const row of block.rows) {
       for (const cell of row.cells) {
         for (const cellBlock of cell.blocks) {
-          texts.push(...collectBlockText(cellBlock));
+          for (const value of collectBlockText(cellBlock)) texts.push(value);
         }
       }
     }
@@ -81,7 +81,7 @@ function wordprocessingText(document: ContentDocument): string {
   const texts: string[] = [];
   for (const section of document.sections) {
     for (const block of section.blocks) {
-      texts.push(...collectBlockText(block));
+      for (const value of collectBlockText(block)) texts.push(value);
     }
   }
   return texts.join(" ");
