@@ -99,7 +99,7 @@ function writeSectionChildren(
       index = end;
       continue;
     }
-    out.push(...writeSectionChild(child, context));
+    for (const pushed of writeSectionChild(child, context)) out.push(pushed);
     index += 1;
   }
   return out;
@@ -471,7 +471,7 @@ function writeRunRangeNodes(
     }
     const run = runs[index];
     if (run !== undefined) {
-      out.push(...renderRun(run));
+      for (const pushed of renderRun(run)) out.push(pushed);
     }
     index += 1;
   }
