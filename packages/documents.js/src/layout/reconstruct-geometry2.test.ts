@@ -116,7 +116,7 @@ describe("reconstructWordprocessing: block-intersection geometry", () => {
     for (const section of sections(doc)) {
       for (const block of section.blocks) {
         if (block.kind === "paragraph") {
-          runs.push(...block.runs);
+          for (const pushed of block.runs) runs.push(pushed);
         }
       }
     }

@@ -119,7 +119,7 @@ function toMathMlNodes(value: unknown): MathMlNode[] | undefined {
     if (converted === undefined) {
       return undefined;
     }
-    children.push(...converted);
+    for (const pushed of converted) children.push(pushed);
   }
   if (value.type === undefined) {
     // A DocumentFragment: transparent, its converted children stand in for it directly.

@@ -106,7 +106,7 @@ function presentationBlocks(
       message: `slide ${String(slideNumber)} of ${String(document.slides.length)} has no markdown section equivalent; its shapes are flattened in slide order under a level-2 "Slide ${String(slideNumber)}" heading`,
     });
     for (const shape of slide.shapes) {
-      blocks.push(...shape.blocks);
+      for (const pushed of shape.blocks) blocks.push(pushed);
     }
     if (slide.notes.trim().length > 0) {
       sink({
@@ -134,7 +134,7 @@ function drawingBlocks(
       message: `page ${String(pageNumber)} of ${String(document.pages.length)} has no markdown section equivalent; its text-carrying shapes are flattened in shape order under a level-2 "Page ${String(pageNumber)}" heading`,
     });
     for (const shape of page.shapes) {
-      blocks.push(...shape.blocks);
+      for (const pushed of shape.blocks) blocks.push(pushed);
     }
     if (page.vectors.length > 0) {
       sink({

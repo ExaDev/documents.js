@@ -652,9 +652,11 @@ export function odmToPdf(
     }
 
     const chapterPkg = decodePackage(chapterBytes); // odf.js's own decodePackage — a linked chapter is itself an odt (ODF) package.
-    sourceFonts.push(
-      ...extractSourceFonts({ kind: "odf", package: chapterPkg }),
-    );
+    for (const pushed of extractSourceFonts({
+      kind: "odf",
+      package: chapterPkg,
+    }))
+      sourceFonts.push(pushed);
     const chapterContent = readOdtContent(chapterPkg);
     if (chapterContent.kind !== "wordprocessing") {
       throw new Error(
@@ -672,14 +674,13 @@ export function odmToPdf(
   const combinedSections: ContentSection[] = [];
   chapterSections.forEach((sections, chapterIndex) => {
     if (chapterIndex === 0) {
-      combinedSections.push(...sections);
+      for (const pushed of sections) combinedSections.push(pushed);
       return;
     }
-    combinedSections.push(
-      ...sections.map((section, sectionIndex) =>
-        sectionIndex === 0 ? withLeadingChapterBreak(section) : section,
-      ),
-    );
+    for (const pushed of sections.map((section, sectionIndex) =>
+      sectionIndex === 0 ? withLeadingChapterBreak(section) : section,
+    ))
+      combinedSections.push(pushed);
   });
 
   throwIfAborted(options?.signal);

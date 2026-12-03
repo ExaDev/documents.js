@@ -59,7 +59,7 @@ function findAllElements(root: XmlElement, tag: string): XmlElement[] {
   }
   for (const child of root.children) {
     if (child.type === "element") {
-      out.push(...findAllElements(child, tag));
+      for (const pushed of findAllElements(child, tag)) out.push(pushed);
     }
   }
   return out;

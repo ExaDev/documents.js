@@ -467,7 +467,7 @@ export function buildDrawingParagraph(init: DrawingParagraphInit): XmlElement {
   if (init.runs.length === 0) {
     children.push(el("a:endParaRPr")); // an empty paragraph still needs some content, matching how PowerPoint itself emits one
   } else {
-    children.push(...init.runs.map(buildDrawingRun));
+    for (const pushed of init.runs.map(buildDrawingRun)) children.push(pushed);
   }
   return el("a:p", {}, children);
 }

@@ -280,7 +280,7 @@ function corpus(): readonly CorpusEntry[] {
       pdfToOdg(docxToPdf(minimalDocxBytes()), { onDocument }),
     ),
   });
-  entries.push(...constructCorpus());
+  for (const pushed of constructCorpus()) entries.push(pushed);
   return entries;
 }
 

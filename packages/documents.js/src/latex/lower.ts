@@ -352,7 +352,7 @@ function nodesOfItems(items: readonly TermItem[]): readonly TemmlNode[] {
     if (item.kind === "node") {
       nodes.push(item.node);
     } else {
-      nodes.push(...item.nodes);
+      for (const pushed of item.nodes) nodes.push(pushed);
     }
   }
   return nodes;

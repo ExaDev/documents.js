@@ -242,7 +242,7 @@ function readFraction(
       put("(");
     }
     const { placed, widthPt } = placedPart(part, cursor, baselinePt);
-    runs.push(...placed);
+    for (const pushed of placed) runs.push(pushed);
     cursor += widthPt;
     if (wrapped) {
       put(")");

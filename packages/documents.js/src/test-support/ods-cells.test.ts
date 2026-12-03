@@ -20,7 +20,8 @@ function collectElements(nodes: readonly XmlNode[], tag: string): XmlElement[] {
     if (node.tag === tag) {
       found.push(node);
     }
-    found.push(...collectElements(node.children, tag));
+    for (const pushed of collectElements(node.children, tag))
+      found.push(pushed);
   }
   return found;
 }

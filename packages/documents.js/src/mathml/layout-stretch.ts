@@ -315,14 +315,22 @@ export function layoutScripts(
 
   const items: MathLayoutItem[] = [...placeChild(base, 0, 0, ascentPt)];
   if (superscript !== undefined) {
-    items.push(
-      ...placeChild(superscript, base.widthPt, -supShiftUpPt, ascentPt),
-    );
+    for (const pushed of placeChild(
+      superscript,
+      base.widthPt,
+      -supShiftUpPt,
+      ascentPt,
+    ))
+      items.push(pushed);
   }
   if (subscript !== undefined) {
-    items.push(
-      ...placeChild(subscript, base.widthPt, subShiftDownPt, ascentPt),
-    );
+    for (const pushed of placeChild(
+      subscript,
+      base.widthPt,
+      subShiftDownPt,
+      ascentPt,
+    ))
+      items.push(pushed);
   }
   return {
     widthPt,
@@ -366,28 +374,26 @@ export function layoutUnderOver(
         ? (widthPt - over.widthPt) / 2
         : baseXPt + accentAttachment.overXPt - over.widthPt / 2;
     // The over box's own bottom edge (descent) must land `gapPt` above base's own top edge (ascent above the shared baseline) — i.e. its baseline sits `base.ascentPt + gapPt + over.descentPt` above the shared baseline.
-    items.push(
-      ...placeChild(
-        over,
-        overXPt,
-        -(base.ascentPt + gapPt + over.descentPt),
-        ascentPt,
-      ),
-    );
+    for (const pushed of placeChild(
+      over,
+      overXPt,
+      -(base.ascentPt + gapPt + over.descentPt),
+      ascentPt,
+    ))
+      items.push(pushed);
   }
   if (under !== undefined) {
     const underXPt =
       accentAttachment.underXPt === undefined
         ? (widthPt - under.widthPt) / 2
         : baseXPt + accentAttachment.underXPt - under.widthPt / 2;
-    items.push(
-      ...placeChild(
-        under,
-        underXPt,
-        base.descentPt + gapPt + under.ascentPt,
-        ascentPt,
-      ),
-    );
+    for (const pushed of placeChild(
+      under,
+      underXPt,
+      base.descentPt + gapPt + under.ascentPt,
+      ascentPt,
+    ))
+      items.push(pushed);
   }
   return {
     widthPt,

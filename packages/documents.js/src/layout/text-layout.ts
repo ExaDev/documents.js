@@ -159,7 +159,8 @@ function splitBoxToWidth(
     if (restText.length > 0) {
       restFragments.push({ ...fragment, text: restText });
     }
-    restFragments.push(...atom.fragments.slice(idx + 1));
+    for (const pushed of atom.fragments.slice(idx + 1))
+      restFragments.push(pushed);
     if (restFragments.length === 0) {
       return {
         fit: {

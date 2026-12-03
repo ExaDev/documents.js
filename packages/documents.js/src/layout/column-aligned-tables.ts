@@ -211,7 +211,7 @@ function findColumns(
     const left = columns[columns.length - 1];
     if (left !== undefined && sharesAnEdge(left, run)) {
       left.lastXPt = run.lastXPt;
-      left.edges.push(...run.edges);
+      for (const pushed of run.edges) left.edges.push(pushed);
       left.runs += run.runs;
       left.values += run.values;
       continue;

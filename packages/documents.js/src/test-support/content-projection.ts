@@ -233,7 +233,7 @@ export function docx(spec: DocxSpec): Uint8Array {
   for (const [name, bytes] of Object.entries(spec.media ?? {})) {
     parts.push({ name: `word/media/${name}`, content: bytes });
   }
-  parts.push(...(spec.extraParts ?? []));
+  for (const pushed of spec.extraParts ?? []) parts.push(pushed);
   return zipParts(
     [
       contentTypes(
@@ -419,7 +419,7 @@ export function xlsx(spec: XlsxSpec): Uint8Array {
   for (const [name, bytes] of Object.entries(spec.media ?? {})) {
     parts.push({ name: `xl/media/${name}`, content: bytes });
   }
-  parts.push(...(spec.extraParts ?? []));
+  for (const pushed of spec.extraParts ?? []) parts.push(pushed);
   return zipParts(
     [
       contentTypes(
