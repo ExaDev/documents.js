@@ -1,3 +1,10 @@
+## [14.12.16](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.15...documents.js%4014.12.16) (2026-12-03)
+
+### Bug Fixes
+
+* **documents.js:** keep a grid its strokes close when corner joints tie it to more ([85fea33](https://github.com/ExaDev/documents.js/commit/85fea33b28d9ba33a328df467e3c477e6ee5c3ff)), references [ExaDev/documents.js#1866](https://github.com/ExaDev/documents.js/issues/1866)
+* **documents.js:** read strokes whose drawn bands touch as one boundary ([70a50d1](https://github.com/ExaDev/documents.js/commit/70a50d14b98e2816a7cd2ca35f2c1c5cf14ce9eb))
+
 ## [14.12.15](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.14...documents.js%4014.12.15) (2026-12-03)
 
 ### Bug Fixes
