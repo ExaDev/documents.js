@@ -356,12 +356,20 @@ describe("convertDrawingToLayout: vector rotation", () => {
     expect(corners.reduce((sum, c) => sum + c.x, 0) / 4).toBeCloseTo(120, 6);
     expect(corners.reduce((sum, c) => sum + c.y, 0) / 4).toBeCloseTo(190, 6);
     expect(
-      Math.max(...corners.map((c) => c.x)) -
-        Math.min(...corners.map((c) => c.x)),
+      corners
+        .map((c) => c.x)
+        .reduce((greatest, value) => Math.max(greatest, value), -Infinity) -
+        corners
+          .map((c) => c.x)
+          .reduce((least, value) => Math.min(least, value), Infinity),
     ).toBeCloseTo(20, 6);
     expect(
-      Math.max(...corners.map((c) => c.y)) -
-        Math.min(...corners.map((c) => c.y)),
+      corners
+        .map((c) => c.y)
+        .reduce((greatest, value) => Math.max(greatest, value), -Infinity) -
+        corners
+          .map((c) => c.y)
+          .reduce((least, value) => Math.min(least, value), Infinity),
     ).toBeCloseTo(40, 6);
   });
 

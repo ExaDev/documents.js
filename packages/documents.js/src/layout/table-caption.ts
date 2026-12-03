@@ -80,8 +80,12 @@ function sameStyle(a: TextItem, b: TextItem): boolean {
 /** The horizontal span of `items`: the leftmost start to the furthest end, an item with no reported width ending where it starts. */
 function spanOf(items: readonly TextItem[]): { from: number; to: number } {
   return {
-    from: Math.min(...items.map((item) => item.xPt)),
-    to: Math.max(...items.map((item) => item.xPt + (item.widthPt ?? 0))),
+    from: items
+      .map((item) => item.xPt)
+      .reduce((least, value) => Math.min(least, value), Infinity),
+    to: items
+      .map((item) => item.xPt + (item.widthPt ?? 0))
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity),
   };
 }
 
@@ -145,17 +149,23 @@ function wrappedLines(
   const styled = visible.filter(
     (item) => sameStyle(item, lead) && item.sizePt <= lead.sizePt,
   );
-  const firstAnchor = Math.max(...first.map((item) => item.yPt));
+  const firstAnchor = first
+    .map((item) => item.yPt)
+    .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
   const below = readingOrderLines(styled).filter(
     (line) =>
-      Math.max(...line.map((item) => item.yPt)) <
+      line
+        .map((item) => item.yPt)
+        .reduce((greatest, value) => Math.max(greatest, value), -Infinity) <
       firstAnchor - SAME_LINE_TOLERANCE_PT,
   );
   const wrapped: TextItem[][] = [];
   let anchor = firstAnchor;
   let span = spanOf(first);
   for (const line of below) {
-    const lineAnchor = Math.max(...line.map((item) => item.yPt));
+    const lineAnchor = line
+      .map((item) => item.yPt)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
     if (
       anchor - lineAnchor > lead.sizePt * LINE_LEADING_EM ||
       !overlaps(spanOf(line), span) ||

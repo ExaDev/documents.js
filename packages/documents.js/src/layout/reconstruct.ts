@@ -526,13 +526,17 @@ function imageRegion(img: LayoutImage): Box {
   );
   const xs = corners.map((corner) => corner.x);
   const ys = corners.map((corner) => corner.y);
-  const xPt = Math.min(...xs);
-  const yPt = Math.min(...ys);
+  const xPt = xs.reduce((least, value) => Math.min(least, value), Infinity);
+  const yPt = ys.reduce((least, value) => Math.min(least, value), Infinity);
   return {
     xPt,
     yPt,
-    widthPt: Math.max(...xs) - xPt,
-    heightPt: Math.max(...ys) - yPt,
+    widthPt:
+      xs.reduce((greatest, value) => Math.max(greatest, value), -Infinity) -
+      xPt,
+    heightPt:
+      ys.reduce((greatest, value) => Math.max(greatest, value), -Infinity) -
+      yPt,
   };
 }
 

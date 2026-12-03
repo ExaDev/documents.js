@@ -120,11 +120,10 @@ describe("readStackedFractions", () => {
       (item): item is LayoutText => item.kind === "text",
     );
     const equals = texts.find((item) => item.text === "=");
-    const widest = Math.max(
-      ...texts
-        .filter((item) => item !== equals)
-        .map((item) => item.xPt + (item.widthPt ?? 0)),
-    );
+    const widest = texts
+      .filter((item) => item !== equals)
+      .map((item) => item.xPt + (item.widthPt ?? 0))
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
     expect(equals?.xPt).toBeGreaterThanOrEqual(widest);
   });
 

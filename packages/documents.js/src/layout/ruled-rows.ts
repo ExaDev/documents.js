@@ -57,7 +57,10 @@ export function detectRuledRowLattice(
       ),
     );
   // The word space that separates two places in a row is measured on the rows' own text, never the page's: a large heading elsewhere on the page has a word space wide enough to swallow a table's gutters.
-  const widestSpacePt = Math.max(...ruledRows.flat().map(spaceAdvancePt));
+  const widestSpacePt = ruledRows
+    .flat()
+    .map(spaceAdvancePt)
+    .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
   const groupHeadings = ruledRows.map((rowItems) =>
     groupHeadingsOf(rowItems, widestSpacePt),
   );
@@ -96,9 +99,9 @@ export function detectRuledRowLattice(
   if (holdsDrawing(items, rules, heading?.topPt ?? rules.positionsDescPt[0]!)) {
     return undefined;
   }
-  const narrowestGutterPt = Math.min(
-    ...gutters.map((gutter) => gutter.hiPt - gutter.loPt),
-  );
+  const narrowestGutterPt = gutters
+    .map((gutter) => gutter.hiPt - gutter.loPt)
+    .reduce((least, value) => Math.min(least, value), Infinity);
   const columns = columnBoundariesAscPt
     .slice(1)
     .map((rightPt, column) =>
@@ -301,8 +304,12 @@ function rulesOfOneTable(items: readonly LayoutItem[]): TableRules | undefined {
     .filter((members) => members.length >= MIN_GRIDLINE_COUNT_PER_AXIS)
     .map((members) => ({
       members,
-      leftPt: Math.min(...members.map((rule) => rule.leftPt)),
-      rightPt: Math.max(...members.map((rule) => rule.rightPt)),
+      leftPt: members
+        .map((rule) => rule.leftPt)
+        .reduce((least, value) => Math.min(least, value), Infinity),
+      rightPt: members
+        .map((rule) => rule.rightPt)
+        .reduce((greatest, value) => Math.max(greatest, value), -Infinity),
     }))
     .sort(
       (a, b) =>
@@ -398,10 +405,16 @@ function boxOf(item: LayoutItem): Box | undefined {
         ),
       ]);
       return {
-        loXPt: Math.min(...xs),
-        hiXPt: Math.max(...xs),
-        loYPt: Math.min(...ys),
-        hiYPt: Math.max(...ys),
+        loXPt: xs.reduce((least, value) => Math.min(least, value), Infinity),
+        hiXPt: xs.reduce(
+          (greatest, value) => Math.max(greatest, value),
+          -Infinity,
+        ),
+        loYPt: ys.reduce((least, value) => Math.min(least, value), Infinity),
+        hiYPt: ys.reduce(
+          (greatest, value) => Math.max(greatest, value),
+          -Infinity,
+        ),
       };
     }
     case "text":
@@ -510,7 +523,9 @@ function headingRow(
   }
   return {
     items,
-    topPt: Math.max(...items.map((item) => item.yPt + item.sizePt)),
+    topPt: items
+      .map((item) => item.yPt + item.sizePt)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity),
   };
 }
 

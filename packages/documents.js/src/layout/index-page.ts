@@ -83,7 +83,9 @@ function isTerm(cell: string): boolean {
 
 /** The indices of the reference columns of `rows`: every column after the first whose populated cells are more than MIN_REFERENCE_COLUMN_SHARE references and whose column before it is not one too, since an entry's reference follows its term. */
 function referenceColumnsOf(rows: readonly (readonly string[])[]): number[] {
-  const width = Math.max(0, ...rows.map((row) => row.length));
+  const width = rows
+    .map((row) => row.length)
+    .reduce((greatest, value) => Math.max(greatest, value), 0);
   const holdsReferences = (column: number): boolean => {
     const populated = rows.flatMap((row) => {
       const cell = row[column];

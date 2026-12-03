@@ -142,7 +142,9 @@ function recoverTaggedTables(
     for (const row of rows) {
       row.cells.sort((a, b) => a.cell.order - b.cell.order);
     }
-    const columnCount = Math.max(...rows.map((row) => row.cells.length));
+    const columnCount = rows
+      .map((row) => row.cells.length)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
     const columns: ContentTable["columns"] = [];
     for (let j = 0; j < columnCount; j++) {
       let minX = Number.POSITIVE_INFINITY;

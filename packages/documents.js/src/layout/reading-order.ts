@@ -207,7 +207,9 @@ function findColumnSplit(lines: readonly TextLine[]): ColumnSplit | undefined {
   if (lines.length < MIN_COLUMN_LINES || !items.every(isMeasurable)) {
     return undefined;
   }
-  const narrowestSpacePt = Math.min(...items.map(spaceAdvancePt));
+  const narrowestSpacePt = items
+    .map(spaceAdvancePt)
+    .reduce((least, value) => Math.min(least, value), Infinity);
   const runs = gutterRuns(lines, narrowestSpacePt).sort(
     (a, b) =>
       b.endLine - b.startLine - (a.endLine - a.startLine) ||
@@ -217,7 +219,12 @@ function findColumnSplit(lines: readonly TextLine[]): ColumnSplit | undefined {
   for (const run of runs) {
     const runItems = itemsOf(lines.slice(run.startLine, run.endLine));
     // A gutter separates text set in words; it must be wider than the natural word space of every line it holds for, or it is a gap between two words.
-    if (run.hiPt - run.loPt <= Math.max(...runItems.map(spaceAdvancePt))) {
+    if (
+      run.hiPt - run.loPt <=
+      runItems
+        .map(spaceAdvancePt)
+        .reduce((greatest, value) => Math.max(greatest, value), -Infinity)
+    ) {
       continue;
     }
     const left = runItems.filter((item) => rightEdge(item) <= run.loPt);
@@ -280,8 +287,12 @@ function sideRegions(
     proseItems.length === 0
       ? undefined
       : {
-          leftPt: Math.min(...proseItems.map(leftEdge)),
-          rightPt: Math.max(...proseItems.map(rightEdge)),
+          leftPt: proseItems
+            .map(leftEdge)
+            .reduce((least, value) => Math.min(least, value), Infinity),
+          rightPt: proseItems
+            .map(rightEdge)
+            .reduce((greatest, value) => Math.max(greatest, value), -Infinity),
         };
   const setToMeasure = (lines: readonly TextLine[]): boolean =>
     measure !== undefined &&
@@ -289,7 +300,10 @@ function sideRegions(
       const first = line.items[0]!;
       return (
         Math.abs(leftEdge(first) - measure.leftPt) <= first.sizePt &&
-        Math.max(...line.items.map(rightEdge)) <= measure.rightPt + first.sizePt
+        line.items
+          .map(rightEdge)
+          .reduce((greatest, value) => Math.max(greatest, value), -Infinity) <=
+          measure.rightPt + first.sizePt
       );
     });
   const proseLines: TextLine[] = [];
@@ -476,7 +490,10 @@ function horizontalExtent(item: LayoutText): FreeSpan {
       (acrossPt) => item.xPt + alongPt * cos - acrossPt * sin,
     ),
   );
-  return { loPt: Math.min(...xs), hiPt: Math.max(...xs) };
+  return {
+    loPt: xs.reduce((least, value) => Math.min(least, value), Infinity),
+    hiPt: xs.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
+  };
 }
 
 function leftEdge(item: LayoutText): number {
@@ -596,8 +613,12 @@ export function isRunningProse(
   if (characters === 0 || advancePt === 0) {
     return false;
   }
-  const leftPt = Math.min(...items.map(leftEdge));
-  const rightPt = Math.max(...items.map(rightEdge));
+  const leftPt = items
+    .map(leftEdge)
+    .reduce((least, value) => Math.min(least, value), Infinity);
+  const rightPt = items
+    .map(rightEdge)
+    .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
   if ((rightPt - leftPt) / (advancePt / characters) < MIN_PROSE_MEASURE_CHARS) {
     return false;
   }
@@ -614,7 +635,10 @@ export function isRunningProse(
   }
   let wrapped = 0;
   for (let i = 0; i + 1 < lines.length; i++) {
-    const lineRightPt = Math.max(...lines[i]!.items.map(rightEdge));
+    const lineRightPt = lines[i]!.items.map(rightEdge).reduce(
+      (greatest, value) => Math.max(greatest, value),
+      -Infinity,
+    );
     const nextFirst = lines[i + 1]!.items[0]!;
     if (
       rightPt - lineRightPt <

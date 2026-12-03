@@ -223,8 +223,12 @@ describe("readSvgContent ellipse-as-path geometry", () => {
     const shearedY = (point: { x: number; y: number }) =>
       0.5 * point.x + point.y;
     // x is untouched by this shear (x' = x), so the frame's own x-origin is just the local minimum x; the y-origin needs the full sheared value at every point, not just the geometrically extreme ones, since the shear can make an off-axis point the new extreme.
-    const frameXPt = Math.min(...allPoints.map((point) => point.x));
-    const frameYPt = Math.min(...allPoints.map(shearedY));
+    const frameXPt = allPoints
+      .map((point) => point.x)
+      .reduce((least, value) => Math.min(least, value), Infinity);
+    const frameYPt = allPoints
+      .map(shearedY)
+      .reduce((least, value) => Math.min(least, value), Infinity);
     const local = (point: { x: number; y: number }) => ({
       xPt: point.x - frameXPt,
       yPt: shearedY(point) - frameYPt,
