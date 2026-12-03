@@ -97,7 +97,12 @@ export function buildCommentsPart(comments: readonly Comment[]): XmlPart {
     .map((comment) => Number(comment.id))
     .filter((id) => Number.isInteger(id));
   let nextMintedId =
-    explicitIds.length === 0 ? 1 : Math.max(...explicitIds) + 1;
+    explicitIds.length === 0
+      ? 1
+      : explicitIds.reduce(
+          (greatest, value) => Math.max(greatest, value),
+          -Infinity,
+        ) + 1;
   const children = comments.map((comment) => {
     const id = comment.id ?? String(nextMintedId++);
     const attrs: Record<string, string> = { "w:id": encodeXmlText(id) };
@@ -132,7 +137,12 @@ export function buildNotesPart(
     .map((note) => Number(note.id))
     .filter((id) => Number.isInteger(id));
   let nextMintedId =
-    explicitIds.length === 0 ? 1 : Math.max(...explicitIds) + 1;
+    explicitIds.length === 0
+      ? 1
+      : explicitIds.reduce(
+          (greatest, value) => Math.max(greatest, value),
+          -Infinity,
+        ) + 1;
   const noteElements = notes.map((note) => {
     const id = note.id ?? String(nextMintedId++);
     const attrs: Record<string, string> = { "w:id": encodeXmlText(id) };

@@ -84,7 +84,10 @@ function cut(shapes: readonly ContentShape[]): ContentShape[] {
 function extentAlong(shapes: readonly ContentShape[], axis: Axis): number {
   const starts = shapes.map((shape) => start(shape.frame, axis));
   const ends = shapes.map((shape) => end(shape.frame, axis));
-  return Math.max(...ends) - Math.min(...starts);
+  return (
+    ends.reduce((greatest, value) => Math.max(greatest, value), -Infinity) -
+    starts.reduce((least, value) => Math.min(least, value), Infinity)
+  );
 }
 
 // A gap as a fraction of the extent it sits in. No "extent === 0" guard is needed: extentAlong being exactly 0 forces every shape passed to it to share the same single point on this axis (see its own derivation above), which in turn forces every gap splitOnGap can find on that axis to be exactly 0 too — so the only way this divides 0 by 0 is a case where the un-guarded result (NaN) and the guarded one (0) are equally unable to win the `>` comparison in cut() that is this function's only caller, since neither a NaN nor a 0 is ever greater than the genuinely positive ratio the opposing axis produces whenever a real cut is actually possible.
