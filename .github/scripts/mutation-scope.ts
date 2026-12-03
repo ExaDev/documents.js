@@ -98,7 +98,7 @@ function transitiveDependencies(
     const dependency = byName.get(name);
     if (dependency === undefined) continue;
     collected.push(dependency);
-    pending.push(...dependency.dependencies);
+    for (const value of dependency.dependencies) pending.push(value);
   }
   return collected;
 }
