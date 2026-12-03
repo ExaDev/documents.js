@@ -52,8 +52,8 @@ export function subtractIntervals(a: Interval, b: Interval): Interval {
 export function multiplyIntervals(a: Interval, b: Interval): Interval {
   const corners = [a.min * b.min, a.min * b.max, a.max * b.min, a.max * b.max];
   return interval(
-    Math.min(...corners),
-    Math.max(...corners),
+    corners.reduce((least, value) => Math.min(least, value), Infinity),
+    corners.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
     multiplyDimensions(a.dimension, b.dimension),
   );
 }
@@ -75,8 +75,8 @@ export function divideIntervals(a: Interval, b: Interval): Interval {
     a.max * reciprocalMax,
   ];
   return interval(
-    Math.min(...corners),
-    Math.max(...corners),
+    corners.reduce((least, value) => Math.min(least, value), Infinity),
+    corners.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
     divideDimensions(a.dimension, b.dimension),
   );
 }
