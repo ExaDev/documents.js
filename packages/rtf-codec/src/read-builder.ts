@@ -450,10 +450,12 @@ export class ContentBuilder {
     }
     const rows = this.resolveRows();
     // Every resolved row is already as wide as the grid (see resolveRows), so any row's length is the grid width; the row definition's own \cellxN boundaries are the other lower bound, since a row can end before the definition's last boundary.
-    const columnCount = Math.max(
-      this.tableColumnRights.length,
-      ...rows.map((row) => row.cells.length),
-    );
+    const columnCount = rows
+      .map((row) => row.cells.length)
+      .reduce(
+        (greatest, value) => Math.max(greatest, value),
+        this.tableColumnRights.length,
+      );
     this.blocks.push({
       kind: "table",
       rows,
