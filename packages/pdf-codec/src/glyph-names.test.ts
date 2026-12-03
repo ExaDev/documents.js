@@ -15,9 +15,10 @@ function vendoredList(file: string): [string, string][] {
       const [name = "", values = ""] = line.split(";");
       return [
         name,
-        String.fromCodePoint(
-          ...values.split(" ").map((hex) => Number.parseInt(hex, 16)),
-        ),
+        values
+          .split(" ")
+          .map((hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+          .join(""),
       ];
     });
 }
@@ -110,7 +111,9 @@ describe("glyphNameToUnicode: the Adobe Glyph List Specification's algorithm", (
       [0x13b, 0x20ac, 0x308, 0x1040c],
     ],
   ])("resolves %s (%s)", (_, name, codePoints) => {
-    expect(glyphNameToUnicode(name)).toBe(String.fromCodePoint(...codePoints));
+    expect(glyphNameToUnicode(name)).toBe(
+      Array.from(codePoints, (unit) => String.fromCodePoint(unit)).join(""),
+    );
   });
 
   it.each<[string, string]>([

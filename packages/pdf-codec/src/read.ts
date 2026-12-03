@@ -382,9 +382,13 @@ function readPage(
         "page has no /Resources dict; its content stream cannot be interpreted",
     });
   }
-  items.push(
-    ...readLinkAnnotations(page, pageMatrix, resolver, destinationRegistry),
-  );
+  for (const pushed of readLinkAnnotations(
+    page,
+    pageMatrix,
+    resolver,
+    destinationRegistry,
+  ))
+    items.push(pushed);
 
   const notes = readPageNotes(page, resolver);
   const annotations = readPageAnnotations(page, pageMatrix, resolver, sink);

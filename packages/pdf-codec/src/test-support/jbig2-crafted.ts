@@ -52,7 +52,7 @@ export function jbig2Stream(
     if (typeof part === "number") {
       out.push(part);
     } else {
-      out.push(...part);
+      for (const pushed of part) out.push(pushed);
     }
   }
   return Uint8Array.from(out);

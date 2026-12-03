@@ -523,12 +523,12 @@ describe("decodeJbig2Embedded: segment header referred-to machinery", () => {
   it("reads short-form referred-to segment numbers when the own number stays under 256", () => {
     // Segment number 1 (> 0, <= 255) forces 1-byte referred numbers; one referral, retain-flag bit array skipped as its own byte.
     const header: number[] = [];
-    header.push(...uint32Bytes(1)); // own number
+    for (const pushed of uint32Bytes(1)) header.push(pushed); // own number
     header.push(0x30); // page-information type, short page association
     header.push(1 << 5); // short-form count 1 in the top three bits
     header.push(0); // the single referred-to number, 1 byte: segment 0
     header.push(1); // page association
-    header.push(...uint32Bytes(19)); // data length
+    for (const pushed of uint32Bytes(19)) header.push(pushed); // data length
     const kern = decodeJbig2Embedded(rebuiltStream(new Uint8Array(header)));
     expect(kern.width).toBe(32);
   });
@@ -536,24 +536,24 @@ describe("decodeJbig2Embedded: segment header referred-to machinery", () => {
   it("reads 2-byte referred-to numbers once the own number passes 255", () => {
     // Own number 300 forces 2-byte referred numbers (T.88 7.2.5: sized by the own number, since no segment may refer forwards).
     const header: number[] = [];
-    header.push(...uint32Bytes(300));
+    for (const pushed of uint32Bytes(300)) header.push(pushed);
     header.push(0x30);
     header.push(1 << 5); // one referral
     header.push(0x01, 0x2c); // referred number 300 itself, 2 bytes
     header.push(1);
-    header.push(...uint32Bytes(19));
+    for (const pushed of uint32Bytes(19)) header.push(pushed);
     const kern = decodeJbig2Embedded(rebuiltStream(new Uint8Array(header)));
     expect(kern.width).toBe(32);
   });
 
   it("reads 4-byte referred-to numbers once the own number passes 65535", () => {
     const header: number[] = [];
-    header.push(...uint32Bytes(70000));
+    for (const pushed of uint32Bytes(70000)) header.push(pushed);
     header.push(0x30);
     header.push(1 << 5);
-    header.push(...uint32Bytes(70000)); // the referral, 4 bytes
+    for (const pushed of uint32Bytes(70000)) header.push(pushed); // the referral, 4 bytes
     header.push(1);
-    header.push(...uint32Bytes(19));
+    for (const pushed of uint32Bytes(19)) header.push(pushed);
     const kern = decodeJbig2Embedded(rebuiltStream(new Uint8Array(header)));
     expect(kern.width).toBe(32);
   });
@@ -561,14 +561,14 @@ describe("decodeJbig2Embedded: segment header referred-to machinery", () => {
   it("reads the long-form referred count (top-three-bits sentinel 7) with its retain-flag bit array", () => {
     // countByte's top three bits read 7, the sentinel: the real count follows as a 29-bit long form, then a retain-flag bit array of ceil((count+1)/8) bytes the reader must skip before the referred numbers.
     const header: number[] = [];
-    header.push(...uint32Bytes(1));
+    for (const pushed of uint32Bytes(1)) header.push(pushed);
     header.push(0x30);
     // The reader rewinds one byte and reads the 29-bit count as a uint32 STARTING AT the countByte itself, so the sentinel and the count share that first byte: 0xE0000002 = top three bits 7, low 29 bits 2.
-    header.push(...uint32Bytes((7 << 29) | 2));
+    for (const pushed of uint32Bytes((7 << 29) | 2)) header.push(pushed);
     header.push(0); // retain-flag bit array: ceil((2+1)/8) = 1 byte
     header.push(0, 0); // two 1-byte referred numbers
     header.push(1);
-    header.push(...uint32Bytes(19));
+    for (const pushed of uint32Bytes(19)) header.push(pushed);
     const kern = decodeJbig2Embedded(rebuiltStream(new Uint8Array(header)));
     expect(kern.width).toBe(32);
   });

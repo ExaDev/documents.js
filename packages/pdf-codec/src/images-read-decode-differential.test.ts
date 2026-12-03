@@ -357,7 +357,8 @@ function runLengthEncode(bytes: Uint8Array<ArrayBuffer>): Uint8Array {
       continue;
     }
     const literal = bytes.subarray(i, Math.min(i + 128, bytes.length));
-    out.push(literal.length - 1, ...literal);
+    out.push(literal.length - 1);
+    for (const pushed of literal) out.push(pushed);
     i += literal.length;
   }
   out.push(128);

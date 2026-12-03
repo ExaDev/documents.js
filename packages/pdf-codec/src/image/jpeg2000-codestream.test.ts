@@ -321,7 +321,7 @@ function minimalCodestream(
     ...(opts.afterMainHeader ?? []),
   ];
   if (opts.omitEoc !== true) {
-    bytes.push(...u16(MARKER_EOC));
+    for (const pushed of u16(MARKER_EOC)) bytes.push(pushed);
   }
   return Uint8Array.from(bytes);
 }

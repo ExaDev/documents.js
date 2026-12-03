@@ -27,7 +27,7 @@ function decodeUtf16BEString(bytes: Uint8Array<ArrayBuffer>): string {
   for (let i = 0; i + 1 < bytes.length; i += 2) {
     units.push(((bytes[i] ?? 0) << BITS_PER_BYTE) | (bytes[i + 1] ?? 0));
   }
-  return String.fromCharCode(...units);
+  return units.map((unit) => String.fromCharCode(unit)).join("");
 }
 
 // One mapping as the CMap writes it, kept with its destination's raw UTF-16BE bytes so the whole stream can be read before any destination is decoded (see `writesEverySupplementaryDestinationTwice`).
@@ -61,9 +61,9 @@ export function parseToUnicodeCMap(
       break;
     }
     if (token.kind === "keyword" && token.value === "beginbfchar") {
-      entries.push(...readBfChar(reader, sink));
+      for (const pushed of readBfChar(reader, sink)) entries.push(pushed);
     } else if (token.kind === "keyword" && token.value === "beginbfrange") {
-      entries.push(...readBfRange(reader, sink));
+      for (const pushed of readBfRange(reader, sink)) entries.push(pushed);
     }
   }
   const destination = writesEverySupplementaryDestinationTwice(entries)

@@ -71,9 +71,10 @@ function listedGlyphs(): ReadonlyMap<string, string> {
         }
         table.set(
           name,
-          String.fromCodePoint(
-            ...values.split(" ").map((hex) => Number.parseInt(hex, HEX_RADIX)),
-          ),
+          values
+            .split(" ")
+            .map((hex) => String.fromCodePoint(Number.parseInt(hex, HEX_RADIX)))
+            .join(""),
         );
       }
     }
@@ -99,7 +100,7 @@ function uniForm(component: string): string | undefined {
     }
     codePoints.push(codePoint);
   }
-  return String.fromCodePoint(...codePoints);
+  return codePoints.map((point) => String.fromCodePoint(point)).join("");
 }
 
 // "u" followed by four to six hexadecimal digits naming one code point.

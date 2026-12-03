@@ -212,7 +212,7 @@ function xrefStreamVariant(options: {
       [row.field2, options.widths?.[1] ?? 1],
       [row.field3, options.widths?.[2] ?? 1],
     ] as const) {
-      packed.push(...width(field, w));
+      for (const pushed of width(field, w)) packed.push(pushed);
     }
   }
   const xrefOffset = b.length;

@@ -663,7 +663,7 @@ export function decodeJpeg2000(
       ) {
         inverseReversibleComponentTransform(reversible);
       }
-      tilePlanes.push(...reversible);
+      for (const pushed of reversible) tilePlanes.push(pushed);
     } else {
       const irreversible = Array.from({ length: componentCount }, (_, c) =>
         decodeIrreversibleTileComponent(geometry, c, first.bitDepth, tileData),
@@ -674,7 +674,7 @@ export function decodeJpeg2000(
       ) {
         inverseIrreversibleComponentTransform(irreversible);
       }
-      tilePlanes.push(...irreversible);
+      for (const pushed of irreversible) tilePlanes.push(pushed);
     }
     for (let c = 0; c < componentCount; c++) {
       const tileComponent = geometry.components[c];

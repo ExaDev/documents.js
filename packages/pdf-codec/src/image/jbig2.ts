@@ -657,7 +657,7 @@ class Jbig2Decoder {
     for (const segmentNumber of referredTo) {
       const exported = this.exportedSymbols.get(segmentNumber);
       if (exported !== undefined) {
-        symbols.push(...exported);
+        for (const pushed of exported) symbols.push(pushed);
       }
     }
     return symbols;

@@ -204,21 +204,21 @@ export function parseFormat3Rule(
     if (backtracks === undefined) {
       return undefined;
     }
-    backtrack.push(...backtracks);
+    for (const pushed of backtracks) backtrack.push(pushed);
   }
   {
     const inputs = readCoverageArray();
     if (inputs === undefined || inputs.length === 0) {
       return undefined; // a rule with no input coverage matches nothing and describes no substitution
     }
-    input.push(...inputs);
+    for (const pushed of inputs) input.push(pushed);
   }
   if (chained) {
     const lookaheads = readCoverageArray();
     if (lookaheads === undefined) {
       return undefined;
     }
-    lookahead.push(...lookaheads);
+    for (const pushed of lookaheads) lookahead.push(pushed);
   }
   if (!hasBytes(bytes, offset, 2)) {
     return undefined;
