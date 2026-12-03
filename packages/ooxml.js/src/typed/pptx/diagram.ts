@@ -105,7 +105,7 @@ export function readDiagramText(dataModelRoot: XmlElement): ContentParagraph[] {
     ) {
       const paragraphs = diagramTextParagraphs(point.txBody);
       if (paragraphs.some((p) => p.runs.some((run) => run.text !== ""))) {
-        blocks.push(...paragraphs);
+        for (const pushed of paragraphs) blocks.push(pushed);
       }
     }
     const children = childrenBySrcId.get(modelId);

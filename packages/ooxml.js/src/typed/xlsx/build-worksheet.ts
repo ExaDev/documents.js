@@ -473,12 +473,11 @@ export function buildWorksheetPart(
     children.push(mergeCellsElement);
   }
 
-  children.push(
-    ...buildConditionalFormattingElements(
-      sheet.conditionalFormats ?? [],
-      dxfTable,
-    ),
-  );
+  for (const pushed of buildConditionalFormattingElements(
+    sheet.conditionalFormats ?? [],
+    dxfTable,
+  ))
+    children.push(pushed);
 
   const dataValidationsElement = buildDataValidationsElement(
     sheet.dataValidations ?? [],
