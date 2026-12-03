@@ -32,7 +32,7 @@ function boxNonDeletable(options: {
       continue;
     }
     putUint16({ bytes }, bytes.length, data.length);
-    bytes.push(...data);
+    for (const pushed of data) bytes.push(pushed);
   }
   // total override+wrap size and total override size (not read by readBoxContent, left as 0)
   return new Uint8Array(bytes);
@@ -154,7 +154,8 @@ describe("readBoxContent", () => {
     const nonDeletable = new Array<number>(14 + 2 + 2).fill(0);
     putUint16({ bytes: nonDeletable }, 18, 0x2000); // bit 13 (content)
     putUint16({ bytes: nonDeletable }, nonDeletable.length, 100); // lying size: 100
-    nonDeletable.push(...contentBlock(BOX_CONTENT_TYPE_IMAGE)); // 3 real bytes, far short of 100
+    for (const pushed of contentBlock(BOX_CONTENT_TYPE_IMAGE))
+      nonDeletable.push(pushed); // 3 real bytes, far short of 100
     expect(
       readBoxContent(new Uint8Array(nonDeletable), [41, 42]),
     ).toBeUndefined();

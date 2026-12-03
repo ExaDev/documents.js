@@ -46,7 +46,7 @@ describe("WPG vector graphics embedded in an image box", () => {
         continue;
       }
       putUint16({ bytes }, bytes.length, data.length);
-      bytes.push(...data);
+      for (const pushed of data) bytes.push(pushed);
     }
     return bytes;
   }

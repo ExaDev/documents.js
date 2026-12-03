@@ -98,7 +98,8 @@ export function variableFunction(options: {
     }
   }
   bytes.push(nonDeletable.length & 0xff, (nonDeletable.length >>> 8) & 0xff);
-  bytes.push(...nonDeletable, ...deletable);
+  for (const pushed of nonDeletable) bytes.push(pushed);
+  for (const pushed of deletable) bytes.push(pushed);
   bytes.push(size & 0xff, (size >>> 8) & 0xff, options.group);
   return bytes;
 }
