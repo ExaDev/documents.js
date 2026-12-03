@@ -495,8 +495,12 @@ export function horizontalRules(
     return [];
   }
   return dedupeAxisLines(horizontal, true).flatMap((line) => {
-    const leftPt = Math.min(...line.ranges.map((range) => range.startPt));
-    const rightPt = Math.max(...line.ranges.map((range) => range.endPt));
+    const leftPt = line.ranges
+      .map((range) => range.startPt)
+      .reduce((least, value) => Math.min(least, value), Infinity);
+    const rightPt = line.ranges
+      .map((range) => range.endPt)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
     return unionCoverageRatio(line.ranges, leftPt, rightPt) >=
       EDGE_COVERAGE_RATIO
       ? [{ position: line.position, leftPt, rightPt, items: line.items }]

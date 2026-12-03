@@ -76,10 +76,16 @@ function backdropBox(item: LayoutItem): Box | undefined {
       const xs = points.map(([xPt]) => xPt);
       const ys = points.map(([, yPt]) => yPt);
       return {
-        fromXPt: Math.min(...xs),
-        toXPt: Math.max(...xs),
-        fromYPt: Math.min(...ys),
-        toYPt: Math.max(...ys),
+        fromXPt: xs.reduce((least, value) => Math.min(least, value), Infinity),
+        toXPt: xs.reduce(
+          (greatest, value) => Math.max(greatest, value),
+          -Infinity,
+        ),
+        fromYPt: ys.reduce((least, value) => Math.min(least, value), Infinity),
+        toYPt: ys.reduce(
+          (greatest, value) => Math.max(greatest, value),
+          -Infinity,
+        ),
       };
     }
     default:
@@ -116,7 +122,9 @@ function hiddenLineNumbersOf(page: LayoutPage): LayoutText[] {
     (item) =>
       !numbers.includes(item) && isUpright(item) && item.text.trim() !== "",
   );
-  const leftEdge = Math.min(...others.map((item) => item.xPt));
+  const leftEdge = others
+    .map((item) => item.xPt)
+    .reduce((least, value) => Math.min(least, value), Infinity);
   const column = numbers
     .filter(
       (item) =>

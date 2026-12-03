@@ -54,8 +54,12 @@ interface Fraction {
 
 function spanOf(runs: readonly LayoutText[]): { from: number; to: number } {
   return {
-    from: Math.min(...runs.map((run) => run.xPt)),
-    to: Math.max(...runs.map(endOf)),
+    from: runs
+      .map((run) => run.xPt)
+      .reduce((least, value) => Math.min(least, value), Infinity),
+    to: runs
+      .map(endOf)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity),
   };
 }
 
@@ -93,7 +97,9 @@ function fractionOf(
       centreOf(run) >= from &&
       centreOf(run) <= to,
   );
-  const size = Math.max(0, ...under.map((run) => run.sizePt));
+  const size = under
+    .map((run) => run.sizePt)
+    .reduce((greatest, value) => Math.max(greatest, value), 0);
   const numerator = under.filter(
     (run) => run.yPt > rule.y1Pt && run.yPt - rule.y1Pt <= ABOVE_EM * size,
   );
@@ -105,8 +111,12 @@ function fractionOf(
   }
   const parts = [numerator, denominator];
   const spans = parts.map(spanOf);
-  const left = Math.min(...spans.map((part) => part.from));
-  const right = Math.max(...spans.map((part) => part.to));
+  const left = spans
+    .map((part) => part.from)
+    .reduce((least, value) => Math.min(least, value), Infinity);
+  const right = spans
+    .map((part) => part.to)
+    .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
   // The rule is set just wider than its widest part: more bare rule than an em either side is a ruled line across something else.
   if (left - from > size || to - right > size) {
     return undefined;
@@ -126,7 +136,9 @@ function fractionOf(
 
 // The baseline of a part: where the runs of its largest size sit, which leaves a superscript or subscript (set smaller) out of it. The first such run along the line, so a part reads the same however its runs are ordered.
 function baselineOfPart(runs: readonly LayoutText[]): number {
-  const size = Math.max(...runs.map((run) => run.sizePt));
+  const size = runs
+    .map((run) => run.sizePt)
+    .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
   const [first] = runs
     .filter((run) => run.sizePt === size)
     .toSorted((a, b) => a.xPt - b.xPt);
@@ -181,7 +193,9 @@ function placedPart(
   baselinePt: number,
 ): { placed: LayoutText[]; widthPt: number } {
   const { from, to } = spanOf(runs);
-  const size = Math.max(...runs.map((run) => run.sizePt));
+  const size = runs
+    .map((run) => run.sizePt)
+    .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
   const dy = baselinePt - baselineOfPart(runs);
   return {
     placed: runs.map((run) => ({
@@ -203,11 +217,9 @@ function readFraction(
   if (template === undefined) {
     throw new Error("a fraction has a numerator");
   }
-  const size = Math.max(
-    ...[...fraction.numerator, ...fraction.denominator].map(
-      (run) => run.sizePt,
-    ),
-  );
+  const size = [...fraction.numerator, ...fraction.denominator]
+    .map((run) => run.sizePt)
+    .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
   const style: LayoutText = {
     ...template,
     sizePt: size,
@@ -340,7 +352,9 @@ function readFractionsOf(page: LayoutPage): LayoutPage {
     const baselinePt = equationBaseline(fraction, beside.filter(isText));
     const { from, to } = ruleSpan(fraction.rule);
     const read = readFraction(fraction, baselinePt, from);
-    const size = Math.max(...read.runs.map((run) => run.sizePt));
+    const size = read.runs
+      .map((run) => run.sizePt)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
     const band = {
       lowPt: baselinePt - BELOW_EM * size,
       highPt: baselinePt + ABOVE_EM * size,

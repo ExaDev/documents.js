@@ -495,7 +495,9 @@ function modalLineGap(gaps: readonly number[]): number {
       bestCount = count;
     }
   }
-  return bestCount > 1 ? bestBucket : Math.min(...gaps);
+  return bestCount > 1
+    ? bestBucket
+    : gaps.reduce((least, value) => Math.min(least, value), Infinity);
 }
 
 // A vertical gap exceeding 1.25x the page's own modal line spacing reads as a paragraph break in docx, or as leaving one pptx text block for another (plan Step 10) — the same underlying "is this still the same flow of text" signal in both directions, so both reuse this one constant.

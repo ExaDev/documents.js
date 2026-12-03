@@ -30,7 +30,9 @@ function coveredCell(): ContentTableCell {
 }
 
 function tableOf(rows: readonly (readonly ContentTableCell[])[]): ContentTable {
-  const columnCount = Math.max(...rows.map((row) => row.length));
+  const columnCount = rows
+    .map((row) => row.length)
+    .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
   return {
     kind: "table",
     rows: rows.map((cells) => ({ cells: [...cells] })),

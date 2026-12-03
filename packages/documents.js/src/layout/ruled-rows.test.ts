@@ -301,6 +301,30 @@ describe("detectRuledRowLattice", () => {
     ).toBeUndefined();
   });
 
+  it("finds no table when a drawing of more points than a call takes arguments sits inside it", () => {
+    // A vector drawing in a real standard (BS 7533-102:2025) has a single path of this many points; spreading them into Math.min/Math.max threw RangeError: Maximum call stack size exceeded, since an engine bounds a call's argument count.
+    const pointCount = 300_000;
+    const zigzag = Array.from({ length: pointCount }, (_, index) => ({
+      kind: "line" as const,
+      xPt: 100 + (index % 40),
+      yPt: 90 + (index % 2) * 40,
+    }));
+    expect(
+      detectRuledRowLattice([
+        ...twoRows,
+        {
+          kind: "path",
+          subpaths: [
+            { startXPt: 100, startYPt: 90, closed: false, segments: zigzag },
+          ],
+          fillRule: "nonzero",
+          fill: undefined,
+          stroke: { color: BLACK, widthPt: 0.5 },
+        },
+      ]),
+    ).toBeUndefined();
+  });
+
   it("finds no table when a text item states no advance width", () => {
     expect(
       detectRuledRowLattice([

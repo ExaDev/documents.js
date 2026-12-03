@@ -789,8 +789,12 @@ describe("odsToPdf: a formula anchored to a spreadsheet cell", () => {
       object.offsetYPt!;
 
     const matrices = mathFontTextMatrices(odsToPdf(bytes));
-    const leftmostXPt = Math.min(...matrices.map((matrix) => matrix.xPt));
-    const topmostYPt = Math.max(...matrices.map((matrix) => matrix.yPt));
+    const leftmostXPt = matrices
+      .map((matrix) => matrix.xPt)
+      .reduce((least, value) => Math.min(least, value), Infinity);
+    const topmostYPt = matrices
+      .map((matrix) => matrix.yPt)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
     // The leftmost glyph run starts exactly at the anchor cell's own left edge plus the frame's cell-relative offset.
     expect(leftmostXPt).toBeCloseTo(expectedXPt, 3);
     // Every glyph sits below the box's own top edge (y-up), and none is placed above where the anchor cell's offset puts that edge.
@@ -814,9 +818,9 @@ describe("odsToPdf: a formula anchored to a spreadsheet cell", () => {
     expect(formulas[0]!.box.items.length).toBeGreaterThan(0);
     // The layout-level x matches the leftmost glyph the writer actually emitted — the two halves of the pipeline agree.
     expect(
-      Math.min(
-        ...mathFontTextMatrices(odsToPdf(bytes)).map((matrix) => matrix.xPt),
-      ),
+      mathFontTextMatrices(odsToPdf(bytes))
+        .map((matrix) => matrix.xPt)
+        .reduce((least, value) => Math.min(least, value), Infinity),
     ).toBeCloseTo(formulas[0]!.xPt, 3);
   });
 });

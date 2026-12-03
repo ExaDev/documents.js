@@ -685,7 +685,9 @@ export function recoverPageVectors(
   if (vectors.length === 0) {
     return undefined;
   }
-  const topYDownPt = Math.min(...vectors.map(vectorTopYDownPt));
+  const topYDownPt = vectors
+    .map(vectorTopYDownPt)
+    .reduce((least, value) => Math.min(least, value), Infinity);
   const block = buildDrawingBlock(
     { widthPt: page.widthPt, heightPt: page.heightPt },
     vectors,

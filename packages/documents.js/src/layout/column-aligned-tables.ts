@@ -607,7 +607,9 @@ function tablesOfStretch(
   // Voting on the columns and being a row are two different bars (see MIN_ROW_COLUMN_SHARE). Applied after findColumns deliberately: a sparse row still legitimately evidences where a column sits, it just isn't itself tabular unless it states sparse data (see `statesSparseData`). The measurement columns that test uses are read over every candidate row, not only the full ones, because a sparse table can have too few full rows to establish them at all. That lets a stray figure on a dropped row (a folio, an axis label) count toward a column's measurement share here, which is why the final measurement check below reads the kept rows instead, and why a readmitted row must also state MIN_TABLE_COLUMNS values: a noise row with one figure never qualifies whatever the column shares say.
   const placedRows: PlacedRow[] = candidateRows.map((row) => ({
     cells: rowCellsFrom(row, columns),
-    yPt: Math.max(...row.map((item) => item.yPt)),
+    yPt: row
+      .map((item) => item.yPt)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity),
   }));
   const cellRows = placedRows.map((row) => [...row.cells]);
   const measurementColumns = measurementColumnsOf(
