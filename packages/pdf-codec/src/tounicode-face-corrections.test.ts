@@ -41,7 +41,11 @@ function program(
   postScriptName: string,
   advances: ReadonlyMap<number, number>,
 ): Uint8Array<ArrayBuffer> {
-  const glyphCount = Math.max(...advances.keys()) + 1;
+  const glyphCount =
+    [...advances.keys()].reduce(
+      (greatest, value) => Math.max(greatest, value),
+      -Infinity,
+    ) + 1;
   const widths = Array.from(
     { length: glyphCount },
     (_, glyphId) => advances.get(glyphId) ?? 0,

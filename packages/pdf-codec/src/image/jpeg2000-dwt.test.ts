@@ -393,8 +393,12 @@ describe("synthesiseLine", () => {
     );
     // EXTENSION_MARGIN is 6, so a length-2 range fills 2 + 2*6 = 14 scratch offsets, 0..13.
     expect(filled).toHaveLength(14);
-    expect(Math.min(...filled)).toBe(0);
-    expect(Math.max(...filled)).toBe(13);
+    expect(
+      filled.reduce((least, value) => Math.min(least, value), Infinity),
+    ).toBe(0);
+    expect(
+      filled.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
+    ).toBe(13);
     expect(filterCalls).toBe(1);
   });
 

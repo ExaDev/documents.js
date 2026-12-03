@@ -43,10 +43,10 @@ export function boundsOf(points: readonly Point[]): Bounds {
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
   return {
-    minX: Math.min(...xs),
-    minY: Math.min(...ys),
-    maxX: Math.max(...xs),
-    maxY: Math.max(...ys),
+    minX: xs.reduce((least, value) => Math.min(least, value), Infinity),
+    minY: ys.reduce((least, value) => Math.min(least, value), Infinity),
+    maxX: xs.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
+    maxY: ys.reduce((greatest, value) => Math.max(greatest, value), -Infinity),
   };
 }
 

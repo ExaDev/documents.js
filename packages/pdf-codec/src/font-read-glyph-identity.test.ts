@@ -54,7 +54,11 @@ function namelessProgram(options: {
   for (const [glyphId, advance] of options.advances ?? []) {
     advanceOf.set(glyphId, advance);
   }
-  const glyphCount = Math.max(...advanceOf.keys()) + 1;
+  const glyphCount =
+    [...advanceOf.keys()].reduce(
+      (greatest, value) => Math.max(greatest, value),
+      -Infinity,
+    ) + 1;
   const advances = Array.from(
     { length: glyphCount },
     (_, glyphId) => advanceOf.get(glyphId) ?? 0,

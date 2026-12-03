@@ -35,6 +35,7 @@ import { asArray, asNumber, dictGet } from "./objects";
 import { readOptionalContent } from "./optional-content";
 import { concatBytes } from "./bytes/writer";
 import { throwIfAborted } from "./util/abort";
+import { extentOf } from "./util/extent";
 
 // The rasterisation port: the contract a consumer's canvas implements, plus renderPdfPage, the driver that walks one page's content through this package's existing read machinery (openPdfDocument + interpretContentStream, the same interpreter readPdf itself runs) and drives the rasteriser with positioned draw operations. pdf-codec deliberately does NOT pick a rasteriser, embed one, or depend on any canvas API (ExaDev/documents.js#1198): a runtime with no canvas at all (Cloudflare Workers has neither canvas nor OffscreenCanvas) and a runtime with a free hardware-accelerated one (a browser) both consume the same port, and the weight of an actual raster backend lands only in whichever backend package a consumer installs — pdf-raster-cpu is this family's pure-software reference backend. The port mirrors the font-port precedent of document-schema.js (the types a caller implements are pure data plus callbacks; the implementation machinery stays behind the interface), with the one difference that the contract lives here rather than in the shared schema package because its vocabulary — page points, PDF matrices, item paint semantics — is this codec's own: no second codec could implement it.
 //
@@ -234,14 +235,9 @@ function rotatedRectBounds(
     [rect.urx, rect.ury],
   ];
   const transformed = corners.map(([x, y]) => applyMatrix(matrix, { x, y }));
-  const xs = transformed.map((point) => point.x);
-  const ys = transformed.map((point) => point.y);
-  return {
-    minX: Math.min(...xs),
-    minY: Math.min(...ys),
-    maxX: Math.max(...xs),
-    maxY: Math.max(...ys),
-  };
+  const x = extentOf(transformed.map((point) => point.x));
+  const y = extentOf(transformed.map((point) => point.y));
+  return { minX: x.least, minY: y.least, maxX: x.greatest, maxY: y.greatest };
 }
 
 // A page's decoded content bytes: its /Contents stream, or the concatenation of the /Contents array's streams separated by a newline (the same separator read.ts uses, so an operator split across array entries parses identically in both walks).
@@ -507,10 +503,12 @@ function drawRect(
       y: item.yPt + item.heightPt,
     }),
   ];
-  const minX = Math.min(...corners.map((corner) => corner.x));
-  const minY = Math.min(...corners.map((corner) => corner.y));
-  const maxX = Math.max(...corners.map((corner) => corner.x));
-  const maxY = Math.max(...corners.map((corner) => corner.y));
+  const { least: minX, greatest: maxX } = extentOf(
+    corners.map((corner) => corner.x),
+  );
+  const { least: minY, greatest: maxY } = extentOf(
+    corners.map((corner) => corner.y),
+  );
   if (item.fill !== undefined) {
     rasteriser.draw({
       kind: "fillRect",

@@ -775,7 +775,9 @@ export function writePdf(
     const nums: PdfObject[] = [];
     for (const [pageIndex, marks] of markedStructureByPage) {
       // Each slot 0..maxMcid derives its own value — an owning element's reference, or null for an MCID no element claims — so the array's length is exactly maxMcid+1 by construction rather than by a post-hoc fill that a shorter allocation would silently repair.
-      const maxMcid = Math.max(...marks.map((mark) => mark.mcid));
+      const maxMcid = marks
+        .map((mark) => mark.mcid)
+        .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
       const byMcid: PdfObject[] = Array.from(
         { length: maxMcid + 1 },
         (_, mcid) => {

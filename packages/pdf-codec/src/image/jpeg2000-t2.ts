@@ -455,9 +455,9 @@ export function buildPacketSequence(
   order: Jpeg2000ProgressionOrder,
   layers: number,
 ): PacketPosition[] {
-  const maxResolutions = Math.max(
-    ...tile.components.map((component) => component.resolutions.length),
-  );
+  const maxResolutions = tile.components
+    .map((component) => component.resolutions.length)
+    .reduce((greatest, value) => Math.max(greatest, value), -Infinity);
   const precinctCount = (component: number, resolution: number): number => {
     const resolutions = tile.components[component]?.resolutions;
     const level = resolutions?.[resolution];
