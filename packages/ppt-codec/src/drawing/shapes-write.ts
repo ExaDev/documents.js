@@ -158,7 +158,8 @@ function writeShapeProperties(
   if (pib !== undefined) {
     entries.push({ opid: PROPERTY_PIB, op: pib, fBid: true });
   }
-  entries.push(...insetProperties(shape, pib !== undefined));
+  for (const pushed of insetProperties(shape, pib !== undefined))
+    entries.push(pushed);
   return entries.length === 0
     ? undefined
     : writeShapePropertyTable(OfficeArtFOPT, entries);

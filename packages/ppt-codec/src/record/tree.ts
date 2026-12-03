@@ -104,7 +104,7 @@ export function findDescendants(root: PptRecord, recType: number): PptRecord[] {
     if (child.header.recType === recType) {
       found.push(child);
     }
-    found.push(...findDescendants(child, recType));
+    for (const pushed of findDescendants(child, recType)) found.push(pushed);
   }
   return found;
 }
