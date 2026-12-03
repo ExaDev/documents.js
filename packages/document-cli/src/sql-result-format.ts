@@ -12,7 +12,10 @@ function columnWidths(
 ): readonly number[] {
   return columns.map((column, index) => {
     const cellWidths = cells.map((row) => row[index]?.length ?? 0);
-    return Math.max(column.length, ...cellWidths);
+    return cellWidths.reduce(
+      (greatest, value) => Math.max(greatest, value),
+      column.length,
+    );
   });
 }
 
