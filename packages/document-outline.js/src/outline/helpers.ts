@@ -53,7 +53,8 @@ function blockTexts(blocks: readonly ContentBlock[]): string[] {
     if (block.kind === "paragraph")
       parts.push(block.runs.map((run) => run.text).join(""));
     // Only paragraphs and tables carry text inside a block list; images, page breaks, and embedded objects contribute nothing here (an image's altText belongs to the image leaf itself, and this walk never encounters one as a cell block).
-    if (block.kind === "table") parts.push(...anchorCellTexts(block).flat());
+    if (block.kind === "table")
+      for (const pushed of anchorCellTexts(block).flat()) parts.push(pushed);
   }
   return parts;
 }

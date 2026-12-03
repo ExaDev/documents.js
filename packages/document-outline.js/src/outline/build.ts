@@ -97,9 +97,11 @@ function walkSectionFlow(
     } else if (isSectionConstructGroupNode(child)) {
       // A construct group carries no text/level of its own (its node is a ConstructDescriptor, not a paragraph), so it can never become an OutlineNode — it attaches at the CURRENT scope exactly as any other non-paragraph block does (the innermost open list group, else the innermost open heading scope), disturbing neither stack, while its own children project as a wholly self-contained section flow via a fresh scope.
       const parent = scope.listStack.at(-1);
-      (parent !== undefined ? parent.children : headingScopeOf(scope)).push(
-        ...projectSectionFlow(child.children),
-      );
+      const siblings =
+        parent !== undefined ? parent.children : headingScopeOf(scope);
+      for (const node of projectSectionFlow(child.children)) {
+        siblings.push(node);
+      }
     } else if (child.kind === "paragraph") {
       // A paragraph at a leaf position carries neither grouping signal (the decomposition only anchors paragraphs that carry one; a Heading-styled paragraph without headingLevel is exactly such a leaf), so it sits flat at its scope and closes the list nesting: list items nest under the last list item, never across an intervening plain paragraph, which would otherwise leave a later deeper item traversing before an earlier sibling and break the document-order guarantee.
       scope.listStack.length = 0;
@@ -152,9 +154,8 @@ function walkShapeFlow(
       walkShapeFlow({ listStack, scopeChildren: scope }, child.children);
     } else if (isShapeConstructGroupNode(child)) {
       const parent = listStack.at(-1);
-      (parent !== undefined ? parent.children : scope).push(
-        ...projectShapeFlow(child.children),
-      );
+      for (const value of projectShapeFlow(child.children))
+        (parent !== undefined ? parent.children : scope).push(value);
     } else if (child.kind === "paragraph") {
       // Same flat-and-close rule as wordprocessing's plain paragraphs, and it also covers the heading-styled paragraph leaf a shape's flow legitimately carries (headingLevel is not a depth signal in a shape — see the per-kind contract above).
       listStack.length = 0;
@@ -220,10 +221,11 @@ function flattenListFlow(children: readonly ListChild[]): OutlineLeaf[] {
   const leaves: OutlineLeaf[] = [];
   for (const child of children) {
     if (isListGroupNode(child)) {
-      leaves.push(child.node, ...flattenListFlow(child.children));
+      leaves.push(child.node);
+      for (const pushed of flattenListFlow(child.children)) leaves.push(pushed);
     } else if (isShapeConstructGroupNode(child)) {
       // A construct group's node is a ConstructDescriptor, not content — unlike a list group's paragraph anchor, it has nothing of its own to surface as a leaf, so only its children flatten through (transparent wrapper, matching the per-kind contract above).
-      leaves.push(...flattenListFlow(child.children));
+      for (const pushed of flattenListFlow(child.children)) leaves.push(pushed);
     } else {
       leaves.push(child);
     }

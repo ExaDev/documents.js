@@ -307,7 +307,7 @@ class DocumentProjection {
         const walked = this.walk(element, [...path, index]);
         hashes.push(walked.hash);
         properties.push(walked.properties);
-        edges.push(...walked.edges);
+        for (const pushed of walked.edges) edges.push(pushed);
       });
       return { hash: hashes, properties, edges };
     }
@@ -354,7 +354,7 @@ class DocumentProjection {
       const walked = this.walk(child, childPath);
       hash[key] = walked.hash;
       properties[key] = walked.properties;
-      edges.push(...walked.edges);
+      for (const pushed of walked.edges) edges.push(pushed);
     }
     return { hash, properties, edges };
   }
@@ -509,7 +509,7 @@ class DocumentProjection {
       orderKey: orderKeys.orderKeyForIndex(index),
     }));
     if (isAnchor) {
-      edges.push(...this.styleChainEdges(id, own));
+      for (const pushed of this.styleChainEdges(id, own)) edges.push(pushed);
     } else if (styledByOwn !== undefined) {
       edges.push({
         from: id,
