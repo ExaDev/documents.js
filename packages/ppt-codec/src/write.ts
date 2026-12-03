@@ -404,7 +404,9 @@ export function writePptStreams(
     docPersistIdRef: DOCUMENT_PERSIST_ID,
     // [MS-PPT] 2.3.3: persistIdSeed is the identifier a next edit would mint, so it has to stay above every identifier already in the directory — derived from the entries themselves rather than from the slide count, which stopped being the whole story once the master and the notes slides began taking persist identifiers of their own.
     persistIdSeed:
-      Math.max(...persistEntries.map((entry) => entry.persistId)) + 1,
+      persistEntries
+        .map((entry) => entry.persistId)
+        .reduce((greatest, value) => Math.max(greatest, value), -Infinity) + 1,
   });
 
   const currentUserAtom = writeCurrentUserAtom(userEditOffset);

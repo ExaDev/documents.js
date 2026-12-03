@@ -77,7 +77,9 @@ export function tableShape(
     readonly includeGridlineShapes?: boolean;
   },
 ): Uint8Array<ArrayBuffer> {
-  const columnCount = Math.max(...table.rows.map((row) => row.length), 1);
+  const columnCount = table.rows
+    .map((row) => row.length)
+    .reduce((greatest, value) => Math.max(greatest, value), 1);
   const rowCount = table.rows.length;
   const bottom = TABLE_TOP + rowCount * TABLE_ROW_HEIGHT;
   const columnWidth = Math.floor((TABLE_RIGHT - TABLE_LEFT) / columnCount);

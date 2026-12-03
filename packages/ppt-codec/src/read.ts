@@ -341,9 +341,11 @@ function tableBlockFor(table: PptTable, context: DrawingContext): ContentTable {
   const columnLefts = [
     ...new Set(placed.map((entry) => entry.anchor.left)),
   ].sort((a, b) => a - b);
-  const rightmost = Math.max(
-    ...placed.map((entry) => entry.anchor.right),
-    ...columnLefts,
+  const rightmost = columnLefts.reduce(
+    (greatest, value) => Math.max(greatest, value),
+    placed
+      .map((entry) => entry.anchor.right)
+      .reduce((greatest, value) => Math.max(greatest, value), -Infinity),
   );
   // No column ever reads as a header column: a PowerPoint 97-2003 table is a strict grid of anchored shapes with no per-column record of any kind, let alone one naming a column as a header (ExaDev/documents.js#1381), so every column here states a width alone.
   const columns = columnLefts.map((left, index) => {
@@ -354,7 +356,9 @@ function tableBlockFor(table: PptTable, context: DrawingContext): ContentTable {
   const rows = rowTops.map((top) => {
     // Unsorted: every consumer below finds or reduces over `inRow` by its own anchor property (`.find` by exact left, `Math.max` over bottom), neither of which depends on array order, so sorting it first has no observable effect on `cells` or `bottom`.
     const inRow = placed.filter((entry) => entry.anchor.top === top);
-    const bottom = Math.max(...inRow.map((entry) => entry.anchor.bottom), top);
+    const bottom = inRow
+      .map((entry) => entry.anchor.bottom)
+      .reduce((greatest, value) => Math.max(greatest, value), top);
     const cells: ContentTableCell[] = columnLefts.map((left) => {
       const at = inRow.find((entry) => entry.anchor.left === left);
       return at === undefined

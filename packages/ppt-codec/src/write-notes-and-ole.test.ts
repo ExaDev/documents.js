@@ -140,7 +140,10 @@ describe("speaker notes", () => {
       offsetToCurrentEdit,
     );
     expect(currentEdit.persistIdSeed).toBeGreaterThan(
-      Math.max(...directory.keys()),
+      [...directory.keys()].reduce(
+        (greatest, value) => Math.max(greatest, value),
+        -Infinity,
+      ),
     );
   });
 
