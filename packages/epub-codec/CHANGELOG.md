@@ -1,3 +1,9 @@
+## [5.1.24](https://github.com/ExaDev/documents.js/compare/epub-codec%405.1.23...epub-codec%405.1.24) (2026-12-03)
+
+### Build System
+
+* **deps:** bump fast-xml-parser from 5.12.0 to 5.12.1 ([6ea8151](https://github.com/ExaDev/documents.js/commit/6ea815107447c0b43be8ab2e76187083324aac16))
+
 ## [5.1.23](https://github.com/ExaDev/documents.js/compare/epub-codec%405.1.22...epub-codec%405.1.23) (2026-12-03)
 
 ### Bug Fixes

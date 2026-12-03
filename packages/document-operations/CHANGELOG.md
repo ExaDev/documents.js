@@ -1,3 +1,12 @@
+## [1.1.249](https://github.com/ExaDev/documents.js/compare/document-operations%401.1.248...document-operations%401.1.249) (2026-12-03)
+
+
+### Dependencies
+
+- Updated odf.js to 11.2.11
+- Updated documents.js to 14.12.14
+- Updated document-compute.js to 1.6.196
+
 ## [1.1.248](https://github.com/ExaDev/documents.js/compare/document-operations%401.1.247...document-operations%401.1.248) (2026-12-03)
 
 

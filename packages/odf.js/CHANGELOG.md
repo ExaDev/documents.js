@@ -1,3 +1,9 @@
+## [11.2.11](https://github.com/ExaDev/documents.js/compare/odf.js%4011.2.10...odf.js%4011.2.11) (2026-12-03)
+
+### Build System
+
+* **deps:** bump fast-xml-parser from 5.12.0 to 5.12.1 ([6ea8151](https://github.com/ExaDev/documents.js/commit/6ea815107447c0b43be8ab2e76187083324aac16))
+
 ## [11.2.10](https://github.com/ExaDev/documents.js/compare/odf.js%4011.2.9...odf.js%4011.2.10) (2026-12-03)
 
 ### Bug Fixes

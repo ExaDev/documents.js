@@ -1,3 +1,12 @@
+## [14.12.14](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.13...documents.js%4014.12.14) (2026-12-03)
+
+
+### Dependencies
+
+- Updated epub-codec to 5.1.24
+- Updated odf.js to 11.2.11
+- Updated ooxml.js to 12.2.43
+
 ## [14.12.13](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.12...documents.js%4014.12.13) (2026-12-03)
 
 ### Bug Fixes
