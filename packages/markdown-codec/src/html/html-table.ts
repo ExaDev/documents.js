@@ -251,12 +251,11 @@ function parseInlineHtml(
       return runs;
     }
     pushPlainRun(sink, rest.slice(0, match.index), style);
-    runs.push(
-      ...parseInlineHtml(
-        text.slice(openEnd, close.start),
-        applyTagStyle(style, tagName, attrs),
-      ),
-    );
+    for (const pushed of parseInlineHtml(
+      text.slice(openEnd, close.start),
+      applyTagStyle(style, tagName, attrs),
+    ))
+      runs.push(pushed);
     pos = close.end;
   }
 }
