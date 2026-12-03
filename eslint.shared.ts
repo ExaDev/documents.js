@@ -359,6 +359,16 @@ export function packageLintConfig(
         "@typescript-eslint/related-getter-setter-pairs": "off",
         "exadev/barrel-policy":
           barrelPolicy === "off" ? "off" : ["error", { mode: barrelPolicy }],
+        // A spread passes every value as its own call argument, and an engine bounds a call's argument count (V8 throws RangeError: Maximum call stack size exceeded somewhere past 65,536), so Math.min/Math.max over a spread fails on exactly the large input a document brings: a merged table region (#865) and a vector path of 300,000 points both did. Fold with reduce instead, from Infinity for min and -Infinity for max, which is what the empty call returns.
+        "no-restricted-syntax": [
+          "error",
+          {
+            selector:
+              "CallExpression[callee.object.name='Math'][callee.property.name=/^(min|max)$/] > SpreadElement",
+            message:
+              "Math.min/Math.max over a spread throws past the engine's argument limit; fold with reduce from Infinity (min) or -Infinity (max).",
+          },
+        ],
       },
     },
     {

@@ -354,7 +354,10 @@ describe("planSlices", () => {
       COLD_SECONDS_PER_LINE,
     );
     const sizes = plan.map(linesOf);
-    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1200);
+    expect(
+      sizes.reduce((greatest, value) => Math.max(greatest, value), -Infinity) -
+        sizes.reduce((least, value) => Math.min(least, value), Infinity),
+    ).toBeLessThanOrEqual(1200);
   });
 
   it("throws when a single file is over the budget by itself", () => {
