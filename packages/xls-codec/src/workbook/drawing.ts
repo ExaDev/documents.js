@@ -167,7 +167,7 @@ export function readSheetDrawing(
   for (const [index, record] of worksheetRecords.entries()) {
     if (record.type === RECORD_MSODRAWING) {
       // record.blocks is the whole group — the base MsoDrawing record's own data plus every Continue record chained onto it ([MS-XLS] 2.4.180); a real picture's blip bytes routinely exceed one record's 8224-byte ceiling, so only reading blocks[0] would silently truncate the Escher stream for any sheet carrying an image past that size.
-      drawingChunks.push(...record.blocks);
+      for (const pushed of record.blocks) drawingChunks.push(pushed);
       continue;
     }
     if (record.type === RECORD_OBJ) {

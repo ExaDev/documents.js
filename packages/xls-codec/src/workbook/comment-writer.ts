@@ -171,10 +171,9 @@ export function writeSheetComments(
   );
   ordered.forEach((cell, index) => {
     const objId = index + 1;
-    pieces.push(
-      writeObjRecordForNote(objId),
-      ...writeTxoRecords(cell.comment.text),
-    );
+    pieces.push(writeObjRecordForNote(objId));
+    for (const pushed of writeTxoRecords(cell.comment.text))
+      pieces.push(pushed);
   });
   return pieces;
 }

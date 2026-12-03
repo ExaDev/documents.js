@@ -687,7 +687,8 @@ export function buildWorksheetSubstream(
     );
     for (const cell of cellsInRow) {
       const xfIndex = ctx.xfIndexForCell(cell);
-      pieces.push(...writeCellRecords(cell, xfIndex, ctx));
+      for (const pushed of writeCellRecords(cell, xfIndex, ctx))
+        pieces.push(pushed);
     }
   }
 
@@ -697,14 +698,17 @@ export function buildWorksheetSubstream(
   }
 
   // No commentedCells.length>0 guard: writeSheetComments already returns an empty array for an empty input (nothing to sort, nothing to map), so spreading its result pushes nothing regardless — a guard here would only ever decide between calling a function that does nothing and not calling it.
-  pieces.push(...writeSheetComments(sheet.cells.filter(hasComment)));
+  for (const pushed of writeSheetComments(sheet.cells.filter(hasComment)))
+    pieces.push(pushed);
 
   // A comment's own Note/Obj/Txo triple takes object ids 1..N (writeSheetComments above); drawing-writer.ts's own buildDrawingWritePlan continues object-id assignment from N+1, so every image/embedded-object shape's MsoDrawing/Obj records are placed after the comments' own, matching what that plan already assumes about the ids it minted.
-  pieces.push(...drawing.msoDrawingRecords, ...drawing.objRecords);
+  for (const pushed of drawing.msoDrawingRecords) pieces.push(pushed);
+  for (const pushed of drawing.objRecords) pieces.push(pushed);
 
   // The conditional-format groups and the DataValidationTable follow the cell table and its notes, in that order — [MS-XLS] 2.1.7.20.5's own WORKSHEETCONTENT production places CONDFMTS ahead of [DVAL] (`... *MergeCells [LRng] *QUERYTABLE [PHONETICINFO] CONDFMTS *HLINK [DVAL] ... EOF`), so a Dval/Dv pair arriving before the conditional formats would sit outside the grammar even though this package's own order-tolerant reader walk accepts either.
-  pieces.push(...writeSheetConditionalFormats(sheet, ctx.icvOf));
-  pieces.push(...writeSheetDataValidations(sheet));
+  for (const pushed of writeSheetConditionalFormats(sheet, ctx.icvOf))
+    pieces.push(pushed);
+  for (const pushed of writeSheetDataValidations(sheet)) pieces.push(pushed);
 
   pieces.push(writeRecord(RECORD_EOF, new Uint8Array(0)));
 
