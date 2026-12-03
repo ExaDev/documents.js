@@ -115,7 +115,10 @@ export function parseFib(wordDocument: Uint8Array): Fib {
 
   const cbRgFcLcb = readUint16LE(wordDocument, FIB_CB_RG_FC_LCB_OFFSET);
   // Every pair this reader needs must fall inside the blob the file declares. Checked once against the highest index rather than per read, so a truncated or downlevel blob is reported as what it is instead of as a failed read of one arbitrary field. Compared as whole 4-byte pairs (not `highestIndex` against `cbRgFcLcb * 2`) because every value index in FC_LCB_VALUE_INDEX is odd, so a halved/doubled comparison would make `>=` and `>` equivalent for every input the file can actually carry.
-  const highestIndex = Math.max(...Object.values(FC_LCB_VALUE_INDEX));
+  const highestIndex = Object.values(FC_LCB_VALUE_INDEX).reduce(
+    (greatest, value) => Math.max(greatest, value),
+    -Infinity,
+  );
   const requiredPairs = Math.ceil((highestIndex + 1) / 2);
   if (cbRgFcLcb < requiredPairs) {
     throw new DocFormatError(
