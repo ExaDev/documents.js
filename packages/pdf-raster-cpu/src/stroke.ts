@@ -27,14 +27,13 @@ export function flattenSubpath(subpath: RasterSubpath): FlattenedSubpath {
     if (previous === undefined) {
       continue; // unreachable: points was seeded with the start point above
     }
-    points.push(
-      ...flattenCubic(
-        previous,
-        { x: segment.c1xPx, y: segment.c1yPx },
-        { x: segment.c2xPx, y: segment.c2yPx },
-        { x: segment.xPx, y: segment.yPx },
-      ),
-    );
+    for (const pushed of flattenCubic(
+      previous,
+      { x: segment.c1xPx, y: segment.c1yPx },
+      { x: segment.c2xPx, y: segment.c2yPx },
+      { x: segment.xPx, y: segment.yPx },
+    ))
+      points.push(pushed);
   }
   return { points, closed: subpath.closed };
 }
