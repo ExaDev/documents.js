@@ -414,12 +414,11 @@ export function tableRowEntries(
     if (child.tag === "table:table-row") {
       entries.push({ element: child, insideHeader });
     } else if (ROW_WRAPPER_TAGS.has(child.tag)) {
-      entries.push(
-        ...tableRowEntries(
-          child,
-          insideHeader || child.tag === "table:table-header-rows",
-        ),
-      );
+      for (const pushed of tableRowEntries(
+        child,
+        insideHeader || child.tag === "table:table-header-rows",
+      ))
+        entries.push(pushed);
     }
   }
   return entries;
@@ -450,12 +449,11 @@ function tableColumnEntries(
     if (child.tag === "table:table-column") {
       entries.push({ element: child, insideHeader });
     } else if (COLUMN_WRAPPER_TAGS.has(child.tag)) {
-      entries.push(
-        ...tableColumnEntries(
-          child,
-          insideHeader || child.tag === "table:table-header-columns",
-        ),
-      );
+      for (const pushed of tableColumnEntries(
+        child,
+        insideHeader || child.tag === "table:table-header-columns",
+      ))
+        entries.push(pushed);
     }
   }
   return entries;
@@ -657,12 +655,12 @@ export class OdtTable {
         continue;
       }
       if (!placed) {
-        rest.push(...regrouped);
+        for (const pushed of regrouped) rest.push(pushed);
         placed = true;
       }
     }
     if (!placed) {
-      rest.push(...regrouped);
+      for (const pushed of regrouped) rest.push(pushed);
     }
     table.children = rest;
   }
@@ -705,12 +703,12 @@ export class OdtTable {
         continue;
       }
       if (!placed) {
-        rest.push(...regrouped);
+        for (const pushed of regrouped) rest.push(pushed);
         placed = true;
       }
     }
     if (!placed) {
-      rest.push(...regrouped);
+      for (const pushed of regrouped) rest.push(pushed);
     }
     table.children = rest;
   }

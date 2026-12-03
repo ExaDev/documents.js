@@ -514,7 +514,7 @@ function headingRow(
     if (crosses || line.baselineY - lowerPt > reachPt) {
       break;
     }
-    items.push(...line.items);
+    for (const pushed of line.items) items.push(pushed);
     lowerPt = line.baselineY;
   }
   // A heading names the columns, so it has text in more than one of them; lines in one column alone directly above the first rule are the table's caption or a note, read before the table as they always were.

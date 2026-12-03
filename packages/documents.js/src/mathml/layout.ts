@@ -450,7 +450,13 @@ function wrapRadical(
     items.push(sign.hook, sign.vinculum);
     signWidthPt = sign.widthPt;
   }
-  items.push(...placeChild(radicand, signOriginXPt + signWidthPt, 0, ascentPt));
+  for (const pushed of placeChild(
+    radicand,
+    signOriginXPt + signWidthPt,
+    0,
+    ascentPt,
+  ))
+    items.push(pushed);
 
   if (index !== undefined) {
     // The degree sits raised from the sign's own bottom by radicalDegreeBottomRaisePercent% of the sign's own visible height (ascentPt + descentPt of the WHOLE radical, per the OpenType MATH spec's own definition) — a real, font-driven placement, not a fixed fraction picked by this module.
@@ -459,13 +465,12 @@ function wrapRadical(
       PERCENT_SCALE;
     const degreeBaselineFromTopPt =
       ascentPt + descentPt - raisePt - index.descentPt;
-    items.push(
-      ...shiftItems(
-        index.items,
-        metrics.radicalKernBeforeDegreePt,
-        degreeBaselineFromTopPt - index.ascentPt,
-      ),
-    );
+    for (const pushed of shiftItems(
+      index.items,
+      metrics.radicalKernBeforeDegreePt,
+      degreeBaselineFromTopPt - index.ascentPt,
+    ))
+      items.push(pushed);
   }
 
   const widthPt = signOriginXPt + signWidthPt + radicand.widthPt;
@@ -527,9 +532,13 @@ function layoutTable(element: MathMlElement, ctx: LayoutContext): MathBox {
       const extraPt = columnWidthPt - cell.widthPt;
       const dxPt =
         align === "left" ? 0 : align === "right" ? extraPt : extraPt / 2;
-      items.push(
-        ...placeChild(cell, cursorXPt + dxPt, 0, cursorYTopPt + rowAscentPt),
-      );
+      for (const pushed of placeChild(
+        cell,
+        cursorXPt + dxPt,
+        0,
+        cursorYTopPt + rowAscentPt,
+      ))
+        items.push(pushed);
       cursorXPt += columnWidthPt + columnGapPt;
     });
     cursorYTopPt +=

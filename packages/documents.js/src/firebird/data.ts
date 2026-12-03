@@ -383,7 +383,7 @@ export function readRelationData(
     }
     if (recordType === REC_DATA) {
       const group = readRowGroup(reader, relation, compressed);
-      rows.push(...group.rows);
+      for (const pushed of group.rows) rows.push(pushed);
       recordType = group.terminator;
       continue;
     }

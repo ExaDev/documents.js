@@ -86,12 +86,12 @@ function labelPages(
   const labelled = sections.map((section, sectionIndex) => {
     const blocks: ContentBlock[] = [];
     if (sectionIndex === 0 || section.breakType !== "continuous") {
-      blocks.push(...label());
+      for (const pushed of label()) blocks.push(pushed);
     }
     for (const block of section.blocks) {
       blocks.push(block);
       if (block.kind === "pageBreak") {
-        blocks.push(...label());
+        for (const pushed of label()) blocks.push(pushed);
       }
     }
     return { ...section, blocks };

@@ -313,7 +313,7 @@ function spliceContainerBlocks(
         pkg,
         onMathDiagnostic,
       );
-      placements.push(...paragraphPlacements);
+      for (const pushed of paragraphPlacements) placements.push(pushed);
       if (consume) {
         consumedIndices.add(blockIndex);
       }
@@ -449,7 +449,7 @@ export function spliceDocxEmbeddedObjects(
               pkg,
               onMathDiagnostic,
             );
-          placements.push(...paragraphPlacements);
+          for (const pushed of paragraphPlacements) placements.push(pushed);
           if (consume) {
             consumedIndices.add(blockIndex);
           }

@@ -60,7 +60,8 @@ export function concatBoxesHorizontally(
   let cursorXPt = 0;
   boxes.forEach((box, index) => {
     cursorXPt += gapsPt[index] ?? 0;
-    items.push(...placeChild(box, cursorXPt, 0, ascentPt));
+    for (const pushed of placeChild(box, cursorXPt, 0, ascentPt))
+      items.push(pushed);
     cursorXPt += box.widthPt;
   });
   return {

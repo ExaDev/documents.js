@@ -489,15 +489,10 @@ function readSourceContent(
   return { content: node.read(pkg, options), variant: node.variant };
 }
 
-// The bytes -> latin1-string half of the round trip every byte-oriented FORMAT_NODES member (rtf, doc, xls, ppt) uses for decode/build (see TextFormatNode's own comment on why this exists): each byte becomes exactly one UTF-16 code unit 0x00-0xFF, the inverse of latin1ToBytes below. Chunked at 8192 bytes per String.fromCharCode call, mirroring rtf-codec's own internal asciiStringFromBytes (src/bytes.ts, not part of that package's public surface) — spreading an unbounded byte array as call arguments in one shot risks "Maximum call stack size exceeded" well before a real legacy binary file's own size limit is reached.
-const LATIN1_CHUNK_SIZE = 8192;
+// The bytes -> latin1-string half of the round trip every byte-oriented FORMAT_NODES member (rtf, doc, xls, ppt) uses for decode/build (see TextFormatNode's own comment on why this exists): each byte becomes exactly one UTF-16 code unit 0x00-0xFF, the inverse of latin1ToBytes below. One String.fromCharCode call per byte, as rtf-codec's own internal asciiStringFromBytes (src/bytes.ts, not part of that package's public surface) does, since spreading a byte array as call arguments throws "Maximum call stack size exceeded" well before a real legacy binary file's own size limit is reached.
 function bytesToLatin1(bytes: Uint8Array): string {
   let text = "";
-  for (let start = 0; start < bytes.length; start += LATIN1_CHUNK_SIZE) {
-    text += String.fromCharCode(
-      ...bytes.subarray(start, start + LATIN1_CHUNK_SIZE),
-    );
-  }
+  for (const byte of bytes) text += String.fromCharCode(byte);
   return text;
 }
 

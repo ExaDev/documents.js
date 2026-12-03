@@ -551,7 +551,7 @@ function convertSheetToPages(
         items,
       );
     }
-    items.push(...borderItems);
+    for (const pushed of borderItems) items.push(pushed);
     if (printSettings.headers) {
       renderHeaderLabels(
         gutter,
@@ -564,7 +564,7 @@ function convertSheetToPages(
         items,
       );
     }
-    items.push(...textItems);
+    for (const pushed of textItems) items.push(pushed);
 
     // pageIndex is this page's own index in the whole LayoutDocument, so it is read BEFORE the push — `out` is shared across every sheet in the document, exactly as PositionedFormula.pageIndex requires.
     renderAnchoredFormulas(

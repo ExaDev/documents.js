@@ -388,7 +388,7 @@ function convertNodes(
     if (!isMathMlElement(node)) {
       continue;
     }
-    out.push(...convertElement(node, ctx));
+    for (const pushed of convertElement(node, ctx)) out.push(pushed);
   }
   return out;
 }

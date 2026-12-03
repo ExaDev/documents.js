@@ -311,13 +311,13 @@ function sideRegions(
   let figure: TextLine[] = [];
   for (const paragraph of paragraphs) {
     if (paragraph.prose || setToMeasure(paragraph.lines)) {
-      proseLines.push(...paragraph.lines);
+      for (const pushed of paragraph.lines) proseLines.push(pushed);
       if (figure.length > 0) {
         figures.push(figure);
         figure = [];
       }
     } else {
-      figure.push(...paragraph.lines);
+      for (const pushed of paragraph.lines) figure.push(pushed);
     }
   }
   if (figure.length > 0) {

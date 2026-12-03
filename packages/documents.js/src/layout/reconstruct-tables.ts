@@ -589,7 +589,7 @@ export function buildGridFromTextClustering(
       if (existing === undefined) {
         groups.set(key, [...segment.items]);
       } else {
-        existing.push(...segment.items);
+        for (const pushed of segment.items) existing.push(pushed);
       }
     }
   });

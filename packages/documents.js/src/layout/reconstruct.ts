@@ -350,17 +350,16 @@ function buildSection(
     if (i > 0) {
       blocks.push({ kind: "pageBreak" });
     }
-    blocks.push(
-      ...reconstructPageBlocks(
-        page,
-        sourcePageIndex(page, startPosition + i),
-        images,
-        headingLevels,
-        form,
-        structure,
-        divisionByBlock,
-      ),
-    );
+    for (const pushed of reconstructPageBlocks(
+      page,
+      sourcePageIndex(page, startPosition + i),
+      images,
+      headingLevels,
+      form,
+      structure,
+      divisionByBlock,
+    ))
+      blocks.push(pushed);
   });
   return {
     pageSize: { widthPt: pages[0]!.widthPt, heightPt: pages[0]!.heightPt },

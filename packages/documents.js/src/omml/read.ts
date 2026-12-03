@@ -279,7 +279,8 @@ function convertDelimiter(
     if (index > 0 && separatorChar.length > 0) {
       children.push(operator(separatorChar));
     }
-    children.push(...convertNodes(slot.children, ctx));
+    for (const pushed of convertNodes(slot.children, ctx))
+      children.push(pushed);
   });
   if (endChar.length > 0) {
     children.push(operator(endChar));
@@ -518,7 +519,7 @@ function convertNodes(
     if (node.type !== "element") {
       continue;
     }
-    out.push(...convertElement(node, ctx));
+    for (const pushed of convertElement(node, ctx)) out.push(pushed);
   }
   return out;
 }
