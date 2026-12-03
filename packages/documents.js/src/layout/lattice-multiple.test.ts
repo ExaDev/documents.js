@@ -199,20 +199,23 @@ describe("a page drawing more strokes on one axis than clustering reads", () => 
 
 describe("detectGridLattices: borders drawn as filled rects meeting at corner squares", () => {
   /**
-   * The items of a table whose every cell edge is a filled rect `thicknessPt` thick, stopping half a thickness short of each grid corner, and whose every corner is a filled square of that side, as a word processor's PDF export draws a table. The last column is one cell spanning every row but the header, so the row rules stop at it and the pieces of its right border between them meet no rule.
+   * The items of a table whose every cell edge is a filled rect `thicknessPt` thick, stopping half a thickness short of each grid corner, and whose every corner is a filled square of that side, as a word processor's PDF export draws a table. Unless `mergedLastColumn` is false, the last column is one cell spanning every row but the header, so the row rules stop at it and the pieces of its right border between them meet no rule.
    * @param rowsDescPt - the row boundaries, top first
    * @param thicknessPt - the side of each corner square and the short side of each edge rect
+   * @param mergedLastColumn - whether the last column is one cell below the header
    * @returns the edge rects and corner squares
    */
   function cellBorderedTable(
     rowsDescPt: readonly number[],
     thicknessPt: number,
+    mergedLastColumn = true,
   ): LayoutItem[] {
     const columnsPt = [0, 100, 200, 300];
     const half = thicknessPt / 2;
     const items: LayoutItem[] = [];
     rowsDescPt.forEach((yPt, rowIndex) => {
-      const insideMergedCell = rowIndex > 1 && rowIndex < rowsDescPt.length - 1;
+      const insideMergedCell =
+        mergedLastColumn && rowIndex > 1 && rowIndex < rowsDescPt.length - 1;
       columnsPt.slice(1).forEach((rightPt, index) => {
         const leftPt = columnsPt[index]!;
         if (insideMergedCell && index === columnsPt.length - 2) {
@@ -302,5 +305,28 @@ describe("detectGridLattices: borders drawn as filled rects meeting at corner sq
     expect(
       extractLineCandidates(pieces).map(({ x1Pt, x2Pt }) => [x1Pt, x2Pt]),
     ).toEqual([[0, 40]]);
+  });
+
+  it("keeps a grid its strokes close as drawn when joining them through corner squares ties it to a frame that does not close", () => {
+    const rowsDescPt = [100, 80, 62, 44, 26];
+    // A frame above the table, its sides running down only to the table's top, tied to the table's top-left corner by a stroke that stops further from the table's top rule than the crossing tolerance and reaches it only through a corner square.
+    const frameThicknessPt = 1.2;
+    const half = frameThicknessPt / 2;
+    const frame = [
+      rect(-50, 130 - half, 400, frameThicknessPt),
+      rect(-50 - half, 100, frameThicknessPt, 30),
+      rect(350 - half, 100, frameThicknessPt, 30),
+      rect(-half, 100 + half, frameThicknessPt, 30 - frameThicknessPt),
+      rect(-half, 100 - half, frameThicknessPt, frameThicknessPt),
+      rect(-half, 130 - half, frameThicknessPt, frameThicknessPt),
+    ];
+    const lattices = detectGridLattices([
+      ...cellBorderedTable(rowsDescPt, 0.96, false),
+      ...frame,
+    ]);
+
+    expect(lattices).toHaveLength(1);
+    expect(lattices[0]?.rowBoundariesDescPt).toEqual(rowsDescPt);
+    expect(lattices[0]?.columnBoundariesAscPt).toEqual([0, 100, 200, 300]);
   });
 });

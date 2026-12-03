@@ -25,6 +25,15 @@ export interface LineSegment {
 export function extractLineCandidates(
   items: readonly LayoutItem[],
 ): LineSegment[] {
+  const { segments, joints } = strokesAndJoints(items);
+  return throughJoints(segments, joints);
+}
+
+/** The page's strokes as line segments, each as drawn, and its corner joints apart from them (`isCornerJoint`). */
+function strokesAndJoints(items: readonly LayoutItem[]): {
+  segments: LineSegment[];
+  joints: LayoutRect[];
+} {
   const segments: LineSegment[] = [];
   const joints: LayoutRect[] = [];
   for (const item of items) {
@@ -86,8 +95,16 @@ export function extractLineCandidates(
       }
     }
   }
+  return { segments, joints };
+}
+
+/** `segments`, each extended over the joints abutting its ends (`throughCornerJoints`). */
+function throughJoints(
+  segments: readonly LineSegment[],
+  joints: readonly LayoutRect[],
+): LineSegment[] {
   if (joints.length === 0) {
-    return segments;
+    return [...segments];
   }
   const jointsByCell = jointsByUnitCell(joints);
   return segments.map((segment) => throughCornerJoints(segment, jointsByCell));
@@ -670,11 +687,23 @@ interface LatticeCandidate {
   readonly areaPt2: number;
 }
 
-/** Every cluster of the page's strokes that closes into a grid, in the order the clusters were met, with the area each outlines. */
+/** Every grid the page's strokes close, read as drawn and then joined through their corner joints, with the area each outlines. */
 function latticeCandidates(items: readonly LayoutItem[]): LatticeCandidate[] {
+  const { segments, joints } = strokesAndJoints(items);
+  // Joining strokes through the corner joints also joins a table to whatever other rules its corners touch, such as a frame around it that does not itself close; that cluster then closes no grid, and the table that closed on its own strokes would be lost. So the strokes are read both as drawn and joined, and a grid either reading closes is a candidate; `disjointLargestFirst` keeps one of two that coincide.
+  return joints.length === 0
+    ? gridCandidates(segments)
+    : [
+        ...gridCandidates(segments),
+        ...gridCandidates(throughJoints(segments, joints)),
+      ];
+}
+
+/** Every cluster of `strokes` that closes into a grid, in the order the clusters were met, with the area each outlines. */
+function gridCandidates(strokes: readonly LineSegment[]): LatticeCandidate[] {
   const horizontal: AxisSegment[] = [];
   const vertical: AxisSegment[] = [];
-  for (const seg of extractLineCandidates(items)) {
+  for (const seg of strokes) {
     const classified = classifyAxisLine(seg);
     if (classified === undefined) {
       continue;
