@@ -87,7 +87,8 @@ export function buildFontTable(names: readonly string[]): Uint8Array {
         `font name ${JSON.stringify(name)} produces a ${record.length}-byte FFN record, past the ${MAX_ENTRY_BYTES}-byte limit a non-extended STTB's one-byte cch can address`,
       );
     }
-    bytes.push(record.length, ...record);
+    bytes.push(record.length);
+    for (const value of record) bytes.push(value);
   }
   return new Uint8Array(bytes);
 }

@@ -142,6 +142,6 @@ function buildPicLocationGrpprl(dataStreamOffset: number): number[] {
   const grpprl: number[] = [SPRM_ISTD_OPCODE, SPRM_ISTD_ISTD];
   const operand = new Uint8Array(ISTD_OPERAND_BYTES);
   new DataView(operand.buffer).setInt32(0, dataStreamOffset, true);
-  grpprl.push(...operand);
+  for (const value of operand) grpprl.push(value);
   return grpprl;
 }

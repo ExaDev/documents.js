@@ -384,7 +384,9 @@ describe("writeDocContent stories", () => {
 
 describe("writeDocContent inline pictures", () => {
   function base64Of(bytes: readonly number[]): string {
-    return btoa(String.fromCharCode(...bytes));
+    return btoa(
+      Array.from(bytes, (unit) => String.fromCharCode(unit)).join(""),
+    );
   }
 
   it("round-trips a PNG image's own bytes, format and size", () => {

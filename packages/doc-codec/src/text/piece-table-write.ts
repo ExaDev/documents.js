@@ -50,6 +50,6 @@ export function buildTextClx(
 
   const clx = [CLXT_PCDT];
   push32({ bytes: clx }, plcPcd.length);
-  clx.push(...plcPcd);
+  for (const value of plcPcd) clx.push(value);
   return new Uint8Array(clx);
 }

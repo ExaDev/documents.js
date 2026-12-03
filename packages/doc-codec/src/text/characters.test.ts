@@ -20,7 +20,7 @@ function clx(cps: readonly number[], pcds: readonly number[][]): Uint8Array {
       (cp >>> 24) & 0xff,
     );
   }
-  for (const element of pcds) plc.push(...element);
+  for (const element of pcds) for (const value of element) plc.push(value);
   return new Uint8Array([
     0x02,
     plc.length & 0xff,

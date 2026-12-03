@@ -133,7 +133,7 @@ function walkEntriesAtDepth(
     const entry = entries[index];
     if (entry === undefined) break;
     if (effectiveTableDepth(entry.properties) <= depth) {
-      blocks.push(...entry.blocks);
+      for (const value of entry.blocks) blocks.push(value);
       index += 1;
       continue;
     }
@@ -148,11 +148,10 @@ function walkEntriesAtDepth(
       tableDepth,
       resolveStreamContinues(nextIndex),
     );
-    blocks.push(
-      ...(table !== undefined
-        ? [table]
-        : runEntries.flatMap((run) => run.blocks)),
-    );
+    for (const value of table !== undefined
+      ? [table]
+      : runEntries.flatMap((run) => run.blocks))
+      blocks.push(value);
     index = nextIndex;
   }
   return blocks;
