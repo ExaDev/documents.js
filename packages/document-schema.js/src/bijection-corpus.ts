@@ -736,6 +736,6 @@ export function corpus(): readonly CorpusEntry[] {
       },
     },
   ];
-  entries.push(...constructCorpus());
+  for (const pushed of constructCorpus()) entries.push(pushed);
   return entries;
 }

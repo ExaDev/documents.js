@@ -215,23 +215,20 @@ function flattenSectionChildren(
   for (const child of children) {
     if (isHeadingGroup(child)) {
       const own = chainWithRef(chain, child);
-      blocks.push(
-        resolveAnchor(styles, own, child.node),
-        ...flattenSectionChildren(styles, own, child.children),
-      );
+      blocks.push(resolveAnchor(styles, own, child.node));
+      for (const pushed of flattenSectionChildren(styles, own, child.children))
+        blocks.push(pushed);
     } else if (isListGroup(child)) {
       const own = chainWithRef(chain, child);
-      blocks.push(
-        resolveAnchor(styles, own, child.node),
-        ...flattenListChildren(styles, own, child.children),
-      );
+      blocks.push(resolveAnchor(styles, own, child.node));
+      for (const pushed of flattenListChildren(styles, own, child.children))
+        blocks.push(pushed);
     } else if (isConstructGroup(child)) {
       const own = chainWithRef(chain, child);
-      blocks.push(
-        { kind: "constructStart", descriptor: child.node },
-        ...flattenSectionChildren(styles, own, child.children),
-        { kind: "constructEnd" },
-      );
+      blocks.push({ kind: "constructStart", descriptor: child.node });
+      for (const pushed of flattenSectionChildren(styles, own, child.children))
+        blocks.push(pushed);
+      blocks.push({ kind: "constructEnd" });
     } else if (child.kind === "paragraph") {
       const entry = entryOf(styles, chain);
       blocks.push(entry === undefined ? child : applyEntry(entry, child));
@@ -252,17 +249,15 @@ function flattenListChildren(
   for (const child of children) {
     if (isListGroup(child)) {
       const own = chainWithRef(chain, child);
-      blocks.push(
-        resolveAnchor(styles, own, child.node),
-        ...flattenListChildren(styles, own, child.children),
-      );
+      blocks.push(resolveAnchor(styles, own, child.node));
+      for (const pushed of flattenListChildren(styles, own, child.children))
+        blocks.push(pushed);
     } else if (isConstructGroup(child)) {
       const own = chainWithRef(chain, child);
-      blocks.push(
-        { kind: "constructStart", descriptor: child.node },
-        ...flattenListChildren(styles, own, child.children),
-        { kind: "constructEnd" },
-      );
+      blocks.push({ kind: "constructStart", descriptor: child.node });
+      for (const pushed of flattenListChildren(styles, own, child.children))
+        blocks.push(pushed);
+      blocks.push({ kind: "constructEnd" });
     } else if (child.kind === "paragraph") {
       const entry = entryOf(styles, chain);
       blocks.push(entry === undefined ? child : applyEntry(entry, child));
