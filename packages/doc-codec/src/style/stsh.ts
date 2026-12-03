@@ -307,8 +307,12 @@ interface ByteSink {
 export function buildStshForStyles(
   names: ReadonlyMap<number, string>,
 ): Uint8Array {
-  // Math.max's own no-argument case (-1 supplied here, so an empty map's spread contributes nothing) already returns -1 for an empty map without any size check of our own — every real key is >= 0, so -1 never wins once the map holds one — which makes a `names.size === 0 ? 0 : ...` guard here provably redundant: both branches produce the identical byte-level result (0) for an empty map (Math.max()+1 alone would coerce to the same 0 through push16's own bitwise truncation of -Infinity, but -1 makes that agreement explicit rather than accidental) and the same result as each other for a non-empty one, so the ternary was never observably distinguishing anything.
-  const cstd = Math.max(-1, ...names.keys()) + 1;
+  // The fold's starting value (-1, so an empty map contributes nothing) already gives -1 for an empty map without any size check of our own — every real key is >= 0, so -1 never wins once the map holds one — which makes a `names.size === 0 ? 0 : ...` guard here provably redundant: both branches produce the identical byte-level result (0) for an empty map (a fold from -Infinity would coerce to the same 0 through push16's own bitwise truncation, but -1 makes that agreement explicit rather than accidental) and the same result as each other for a non-empty one, so the ternary was never observably distinguishing anything.
+  const cstd =
+    [...names.keys()].reduce(
+      (greatest, value) => Math.max(greatest, value),
+      -1,
+    ) + 1;
   const stshi: number[] = [];
   const push16 = (sink: ByteSink, value: number): void => {
     sink.bytes.push(value & U8_MASK, (value >> BITS_PER_BYTE) & U8_MASK);

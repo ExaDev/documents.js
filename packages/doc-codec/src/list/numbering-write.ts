@@ -143,7 +143,10 @@ export function gatherListUsage(
   for (const [numId, { ilfo, used }] of usageByNumId) {
     ilfoByNumId.set(numId, ilfo);
     // A real PlfLst never states a partial LSTF: [MS-DOC]'s own fSimpleList flag means "exactly one LVL, for level 0" and its absence means "exactly nine, levels 0-8" — there is no third shape, so every level in that dense range needs a definition, used or not (an unused one is never read back into a context that renders it).
-    const maxLevelUsed = Math.max(...used.keys());
+    const maxLevelUsed = [...used.keys()].reduce(
+      (greatest, value) => Math.max(greatest, value),
+      -Infinity,
+    );
     const levelCount = maxLevelUsed === 0 ? 1 : LEVELS_PER_MULTI_LEVEL_LIST;
     const levels: Record<string, NumberingLevel> = {};
     for (let level = 0; level < levelCount; level += 1) {

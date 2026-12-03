@@ -327,7 +327,13 @@ describe("resolveStyleFormatting", () => {
   function sheet(
     styles: ReadonlyMap<number, StyleSheet["styles"][number]>,
   ): StyleSheet {
-    const max = styles.size === 0 ? -1 : Math.max(...styles.keys());
+    const max =
+      styles.size === 0
+        ? -1
+        : [...styles.keys()].reduce(
+            (greatest, value) => Math.max(greatest, value),
+            -Infinity,
+          );
     const array: StyleSheet["styles"][number][] = [];
     for (let index = 0; index <= max; index += 1) {
       array.push(styles.get(index));

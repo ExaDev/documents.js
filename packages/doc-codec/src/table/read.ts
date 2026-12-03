@@ -71,7 +71,10 @@ function effectiveColumnBoundaryTolerance(
       return right;
     });
   }
-  return Math.min(TWIPS_PER_POINT, Math.min(...positiveGaps) - 1);
+  return Math.min(
+    TWIPS_PER_POINT,
+    positiveGaps.reduce((least, value) => Math.min(least, value), Infinity) - 1,
+  );
 }
 
 interface RawCell {
