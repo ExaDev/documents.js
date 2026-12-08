@@ -481,4 +481,40 @@ export const ADVENT_SOURCES: readonly (readonly [
       },
     },
   ],
+  [
+    "bc4f4fd7501bacab60d2796b80805f9cff634a9a27dbcb30b1d77e6efe26c6da",
+    {
+      family: "AdvP4C4E51",
+      glyphs: {
+        C21: "\u03bb",
+        C22: "\u03bc",
+        C25: "\u03c0",
+        colon: ".",
+        equal: "/",
+      },
+    },
+  ],
+  [
+    "87fa5b8d58b4483abbc145040e2b7d1c807caa2d8003217a83808682dc8f8643",
+    {
+      family: "AdvP4C4E59",
+      glyphs: { C22: "\u00af" },
+    },
+  ],
+  [
+    "8ecf972d599031a10b01feee9955aea0a4861c1b4f5d4af1c90e55b79cecaaa8",
+    {
+      family: "AdvP4C4E74",
+      glyphs: {
+        C1: "\u22c5",
+        C2: "\u00d7",
+        C3: "\u2217",
+        Thorn: ")",
+        eth: "(",
+        onequarter: "=",
+        thorn: "+",
+        zero: "\u2032",
+      },
+    },
+  ],
 ];
