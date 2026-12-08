@@ -1,3 +1,9 @@
+## [5.10.9](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.8...pdf-codec%405.10.9) (2026-12-08)
+
+### Bug Fixes
+
+* **pdf-codec:** read three more Advent textbook subsets as the characters they draw ([5035258](https://github.com/ExaDev/documents.js/commit/5035258dfcf015268ef3f52ff333229ea51cd32d)), references [#1753](https://github.com/ExaDev/documents.js/issues/1753)
+
 ## [5.10.8](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.7...pdf-codec%405.10.8) (2026-12-03)
 
 ### Bug Fixes
