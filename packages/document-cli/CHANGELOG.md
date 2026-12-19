@@ -1,3 +1,10 @@
+## [5.12.203](https://github.com/ExaDev/documents.js/compare/document-cli%405.12.202...document-cli%405.12.203) (2026-12-19)
+
+
+### Dependencies
+
+- Updated documents.js to 14.12.18
+
 ## [5.12.202](https://github.com/ExaDev/documents.js/compare/document-cli%405.12.201...document-cli%405.12.202) (2026-12-08)
 
 

@@ -1,3 +1,10 @@
+## [2.18.135](https://github.com/ExaDev/documents.js/compare/web%402.18.134...web%402.18.135) (2026-12-19)
+
+
+### Dependencies
+
+- Updated documents.js to 14.12.18
+
 ## [2.18.134](https://github.com/ExaDev/documents.js/compare/web%402.18.133...web%402.18.134) (2026-12-08)
 
 

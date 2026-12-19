@@ -1,3 +1,9 @@
+## [14.12.18](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.17...documents.js%4014.12.18) (2026-12-19)
+
+### Bug Fixes
+
+* **documents.js:** recover a two-column glossary set without ruling lines as a table ([14d3150](https://github.com/ExaDev/documents.js/commit/14d31501a9311e27b4fb7b4d9bc294023856d4c3))
+
 ## [14.12.17](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.16...documents.js%4014.12.17) (2026-12-08)
 
 

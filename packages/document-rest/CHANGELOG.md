@@ -1,3 +1,11 @@
+## [1.4.256](https://github.com/ExaDev/documents.js/compare/document-rest%401.4.255...document-rest%401.4.256) (2026-12-19)
+
+
+### Dependencies
+
+- Updated documents.js to 14.12.18
+- Updated document-operations to 1.1.253
+
 ## [1.4.255](https://github.com/ExaDev/documents.js/compare/document-rest%401.4.254...document-rest%401.4.255) (2026-12-08)
 
 
