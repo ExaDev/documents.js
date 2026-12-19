@@ -6,11 +6,7 @@
  * Deliberately conservative: a false table is worse than a missed one here, because a caller renders what this returns as a real table and a reader trusts it. Every bar the constants below set must be cleared together (enough rows and columns, columns recurring across enough rows, rows filling enough columns, few enough glyph-only and leader-dot cells, and enough measurement columns), and anything short of all of them leaves the page untouched on its existing prose path rather than emitting a half-recovered guess.
  */
 import type { ContentTable } from "document-schema.js";
-import {
-  sourcePageIndex,
-  type LayoutDocument,
-  type LayoutItem,
-} from "pdf-codec";
+import { sourcePageIndex, type LayoutDocument } from "pdf-codec";
 import { setApart } from "./page-caption";
 import { readsAsContentsList, readsAsIndex } from "./index-page";
 import {
@@ -19,14 +15,11 @@ import {
   type TableCaption,
 } from "./table-caption";
 import { isMeasurement, statesValue } from "./table-cell-values";
+import { groupIntoRows, type TextItem } from "./text-rows";
+import { termDefinitionTablesOf } from "./term-definition-tables";
 
 /** Minimum rows sharing a column structure before this is called a table rather than coincidence. Two lines that happen to align prove nothing -- a heading above a paragraph aligns. Four is high enough that a real table's own header plus three data rows still qualifies, while a title block sitting above a caption does not. */
 export const MIN_TABLE_ROWS = 4;
-
-type TextItem = Extract<LayoutItem, { kind: "text" }>;
-
-/** Vertical tolerance, in points, for treating two text items as sitting on the SAME row. Generous enough to absorb the sub-point baseline jitter a PDF writer introduces across one visual row (and the genuine few-tenths difference between a superscript unit and the figure beside it), tight enough that two consecutive 12pt lines -- which sit at least ~12pt apart -- can never collapse into one. */
-const ROW_TOLERANCE_PT = 3;
 
 /** Horizontal tolerance, in points, for treating two text items as belonging to the SAME column. Wider than the row tolerance on purpose: a column of numbers is commonly centred or right-aligned rather than left-aligned, so the x of each cell's own first glyph legitimately drifts by a few points down the column even though the column itself is fixed. */
 const COLUMN_TOLERANCE_PT = 6;
@@ -86,24 +79,6 @@ const MIN_ROW_COLUMN_SHARE = 0.6;
 
 /** Minimum share of the page's own candidate rows that a column must appear in before it counts as one of that table's columns. Below this, an x is an outlier -- a footnote marker, a stray annotation, one row's wrapped continuation -- and folding it in as a column would give every other row an empty cell there. Measured against every row on the page carrying MIN_TABLE_COLUMNS items, not against the table's own rows alone, which is stricter than it sounds: a page holding a small table among many non-tabular two-item rows can outvote a column every one of that table's rows uses. */
 const MIN_COLUMN_ROW_SHARE = 0.5;
-
-/** Groups a page's text items into visual rows by `yPt`, each row's own items ordered left to right. Rows themselves are returned top-down, which for PDF user space (y increasing UPWARD from the bottom of the page) means descending y -- so a caller reading the result top to bottom reads the page in reading order, not upside down. */
-function groupIntoRows(items: readonly TextItem[]): TextItem[][] {
-  // Each row keeps the y of the item that opened it, so a row is judged against its own first item's baseline without re-reading that item out of an array.
-  const rows: { anchorYPt: number; items: TextItem[] }[] = [];
-  for (const item of [...items].sort((a, b) => b.yPt - a.yPt)) {
-    const open = rows[rows.length - 1];
-    if (
-      open !== undefined &&
-      Math.abs(open.anchorYPt - item.yPt) <= ROW_TOLERANCE_PT
-    ) {
-      open.items.push(item);
-      continue;
-    }
-    rows.push({ anchorYPt: item.yPt, items: [item] });
-  }
-  return rows.map((row) => [...row.items].sort((a, b) => a.xPt - b.xPt));
-}
 
 /** A span of x positions, both ends included. */
 interface XSpan {
@@ -673,15 +648,19 @@ export function detectColumnAlignedTables(
     if (skipPages.has(pageIndex)) {
       return;
     }
-    const rows = groupIntoRows(
-      page.items.filter((item): item is TextItem => item.kind === "text"),
+    const textItems = page.items.filter(
+      (item): item is TextItem => item.kind === "text",
     );
+    const rows = groupIntoRows(textItems);
     // A page whose only rows were an index's, or that sets no table, has none to carry.
     const tables = stretchesOf(rows).flatMap((stretch) =>
       tablesOfStretch(stretch, page),
     );
-    if (tables.length > 0) {
-      result.set(pageIndex, tables);
+    // A page with no whitespace-aligned table may still set a glossary, whose figures-free columns the bars above reject by design.
+    const found =
+      tables.length > 0 ? tables : termDefinitionTablesOf(textItems);
+    if (found.length > 0) {
+      result.set(pageIndex, found);
     }
   });
   return result;
