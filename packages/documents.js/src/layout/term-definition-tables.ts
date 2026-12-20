@@ -81,13 +81,28 @@ function linePitchOf(lines: readonly Line[]): number | undefined {
   return best?.gap;
 }
 
-/** The text of `items`, in order, their own spacing kept and runs of white space made one space. */
+/** The share of the font size a gap between two items must exceed to be a word space. Adobe's Helvetica metrics give a space an advance of 278 in 1000 em, and kerning or justification moves a word by a few hundredths of an em, so half a space separates the two. */
+const WORD_GAP_EM = 0.14;
+
+/** Whether a space belongs between `before` and `after`, two items of one line in reading order: a PDF writer that positions each word draws no space glyph between them, so the gap is the only sign, and an item that already starts or ends with white space, or one with no measured width, leaves nothing to infer. */
+function needsSpace(before: TextItem, after: TextItem): boolean {
+  if (before.widthPt === undefined) return false;
+  if (/\s$/.test(before.text) || /^\s/.test(after.text)) return false;
+  return (
+    after.xPt - (before.xPt + before.widthPt) > WORD_GAP_EM * before.sizePt
+  );
+}
+
+/** The text of `items`, in order, with a space where two items stand apart with none between them, their own spacing kept and runs of white space made one space. */
 function textOf(items: readonly TextItem[]): string {
-  return items
-    .map((item) => item.text)
-    .join("")
-    .replace(/\s+/g, " ")
-    .trim();
+  let text = "";
+  let previous: TextItem | undefined;
+  for (const item of items) {
+    if (previous !== undefined && needsSpace(previous, item)) text += " ";
+    text += item.text;
+    previous = item;
+  }
+  return text.replace(/\s+/g, " ").trim();
 }
 
 /**
