@@ -14,6 +14,8 @@ const ENTRY_GAP_PT = 23;
 interface Run {
   readonly text: string;
   readonly bold?: boolean;
+  /** Empty space, in points, between this run's end and the next run's start. */
+  readonly gapPt?: number;
 }
 
 interface Entry {
@@ -31,10 +33,17 @@ function glossary(
     xPt: number;
     yPt: number;
     bold: boolean;
+    widthPt: number;
   }[] = [];
   let yPt = 760;
   if (withHeading) {
-    items.push({ text: "Glossary of terms", xPt: 71, yPt: 801, bold: true });
+    items.push({
+      text: "Glossary of terms",
+      xPt: 71,
+      yPt: 801,
+      bold: true,
+      widthPt: 85,
+    });
   }
   for (const entry of entries) {
     const lines = Math.max(entry.term.length, entry.definition.length);
@@ -42,7 +51,13 @@ function glossary(
       const lineY = yPt - line * LINE_PITCH_PT;
       const term = entry.term[line];
       if (term !== undefined) {
-        items.push({ text: term, xPt: TERM_X, yPt: lineY, bold: true });
+        items.push({
+          text: term,
+          xPt: TERM_X,
+          yPt: lineY,
+          bold: true,
+          widthPt: term.length * 5,
+        });
       }
       let x = DEFINITION_X;
       for (const run of entry.definition[line] ?? []) {
@@ -51,8 +66,9 @@ function glossary(
           xPt: x,
           yPt: lineY,
           bold: run.bold === true,
+          widthPt: run.text.length * 5,
         });
-        x += run.text.length * 5;
+        x += run.text.length * 5 + (run.gapPt ?? 0);
       }
     }
     yPt -= (lines - 1) * LINE_PITCH_PT + ENTRY_GAP_PT;
@@ -64,11 +80,12 @@ function glossary(
       {
         widthPt: 595,
         heightPt: 842,
-        items: items.map(({ text, xPt, yPt: y, bold }) => ({
+        items: items.map(({ text, xPt, yPt: y, bold, widthPt }) => ({
           kind: "text" as const,
           text,
           xPt,
           yPt: y,
+          widthPt,
           font: {
             family: "Helvetica",
             weight: bold ? ("bold" as const) : ("normal" as const),
@@ -217,5 +234,65 @@ describe("a glossary of bold terms and their definitions", () => {
       ],
     };
     expect(detectColumnAlignedTables(flat, new Set()).size).toBe(0);
+  });
+});
+
+describe("a glossary whose words are separate items with no space glyph between them", () => {
+  /** Words set apart by a gap of a space's width and nothing else, as a PDF writer that positions each word draws them. */
+  const spaced = (words: readonly string[]): readonly Run[] =>
+    words.map((word, index) => ({
+      text: word,
+      gapPt: index < words.length - 1 ? 3 : 0,
+    }));
+
+  it("writes a space where two items stand apart and neither carries one", () => {
+    const tables = detectColumnAlignedTables(
+      glossary([
+        {
+          term: ["Generator"],
+          definition: [
+            spaced(["A", "person", "who", "generates"]),
+            spaced(["power", "under", "licence."]),
+          ],
+        },
+        {
+          term: ["Power Station"],
+          definition: [
+            spaced(["An", "installation", "of"]),
+            spaced(["Generating", "Units."]),
+          ],
+        },
+        {
+          term: ["Connection Point"],
+          definition: [
+            spaced(["The", "point", "of", "connection"]),
+            spaced(["to", "a", "System."]),
+          ],
+        },
+        {
+          term: ["Grid Code"],
+          definition: [
+            spaced(["The", "code", "prepared"]),
+            spaced(["by", "the", "Company."]),
+          ],
+        },
+      ]),
+      new Set(),
+    );
+    const [recovered] = tables.get(0) ?? [];
+    expect(cellsOf(recovered)).toStrictEqual([
+      ["Generator", "A person who generates power under licence."],
+      ["Power Station", "An installation of Generating Units."],
+      ["Connection Point", "The point of connection to a System."],
+      ["Grid Code", "The code prepared by the Company."],
+    ]);
+  });
+
+  it("leaves words in one item and items that touch as they are", () => {
+    const tables = detectColumnAlignedTables(glossary(ENTRIES), new Set());
+    const [recovered] = tables.get(0) ?? [];
+    expect(cellsOf(recovered)[0]?.[1]).toBe(
+      "A Generator with a Power Station located in offshore waters that was commissioned before the effective date of this Code.",
+    );
   });
 });
