@@ -1,3 +1,9 @@
+## [2.18.136](https://github.com/ExaDev/documents.js/compare/web%402.18.135...web%402.18.136) (2026-12-20)
+
+### Build System
+
+* **deps-dev:** bump vite from 8.2.4 to 8.2.6 ([108fb81](https://github.com/ExaDev/documents.js/commit/108fb81df38eed064d13ae82999c3a4a1f380a5a))
+
 ## [2.18.135](https://github.com/ExaDev/documents.js/compare/web%402.18.134...web%402.18.135) (2026-12-19)
 
 
