@@ -1,3 +1,9 @@
+## [14.12.19](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.18...documents.js%4014.12.19) (2026-12-20)
+
+### Bug Fixes
+
+* **documents.js:** write a space between glossary words a PDF sets as separate items ([9d37e0d](https://github.com/ExaDev/documents.js/commit/9d37e0d9eadc83832d73777c6701c8c9382b3381))
+
 ## [14.12.18](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.17...documents.js%4014.12.18) (2026-12-19)
 
 ### Bug Fixes
