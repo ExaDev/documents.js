@@ -20,6 +20,10 @@ describe("symbolFontOf", () => {
     ["Wingdings 3", "wingdings3"],
     ["Wingdings3", "wingdings3"],
     ["Webdings", "webdings"],
+    ["MT Extra", "mtextra"],
+    ["MT-Extra", "mtextra"],
+    ["MTExtra", "mtextra"],
+    ["RrrmtfMT-Extra", "mtextra"],
     ["WINGDINGS", "wingdings"],
     ["SymbolMT-OV-JQGJHA", "symbol"],
     ["Symbol-OV-UQGJHA", "symbol"],
@@ -50,6 +54,9 @@ describe("symbolFontOf", () => {
     "Tahoma-Symbol",
     "Abcdef_Symbol",
     "Impact Webdings",
+    "MT",
+    "Extra",
+    "MT Extra Sans",
     "Symbol-OV-ABCDEF ",
     "SymAbcdefBol",
     "",
@@ -147,6 +154,18 @@ describe("withSymbolFontCharacters", () => {
   it("reads the same text differently in a different font", () => {
     expect(withSymbolFontCharacters("symbol", "\uf0fc")).toBe("\u23ab");
     expect(withSymbolFontCharacters("wingdings", "\uf0fc")).toBe("\u2713");
+  });
+
+  it("reads MathType's MT Extra codes as the mathematical characters they draw", () => {
+    expect(
+      withSymbolFontCharacters("mtextra", "\uf04b\uf04c\uf04d\uf04f\uf06c"),
+    ).toBe("\u2026\u22ef\u22ee\u22f1\u2113");
+  });
+
+  it("keeps an MT Extra code whose character is a StarSymbol private-use point or outside the codes read", () => {
+    expect(withSymbolFontCharacters("mtextra", "\uf031\uf0e8")).toBe(
+      "\uf031\uf0e8",
+    );
   });
 
   it("returns the text as it is for a font that is not a symbol font", () => {

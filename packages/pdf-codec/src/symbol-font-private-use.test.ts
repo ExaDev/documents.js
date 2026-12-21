@@ -175,6 +175,21 @@ describe("a Symbol-encoded font under another name, read through its /ToUnicode 
     },
   );
 
+  it.each(["MT-Extra", "MT#20Extra", "RrrmtfMT-Extra"])(
+    "reads the 0xF000 code points of /BaseFont %s as MathType MT Extra's characters",
+    (baseFont) => {
+      const pdf = simpleSymbolFontPdf({
+        baseFont,
+        codes: [0x01, 0x02],
+        toUnicode: new Map([
+          [0x01, 0xf04d],
+          [0x02, 0xf04c],
+        ]),
+      });
+      expect(pageText(pdf)).toBe("\u22ee\u22ef");
+    },
+  );
+
   // A TrueType program with nothing but a 'name' table stating `postScriptName`.
   function namedProgram(postScriptName: string): Uint8Array<ArrayBuffer> {
     return buildSfnt(
