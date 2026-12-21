@@ -146,4 +146,29 @@ describe("a font whose glyphs are read by their outlines", () => {
   it("reads no font of another family by its outlines", () => {
     expect(decode("ABCDEF+Calibri", CHARACTERS, [0x01])).toBe("\uf0b7");
   });
+
+  it("tells the characters of a shared outline apart by the symbol font code the /ToUnicode kept", () => {
+    const shared: ReadonlyMap<string, ReadonlyMap<string, string>> = new Map([
+      [
+        "OpenSymbol",
+        new Map([
+          [`${outlineSignatureOfContours(SQUARE)}:b7`, "\u2022"],
+          [`${outlineSignatureOfContours(TRIANGLE)}:6e`, "\u25b2"],
+        ]),
+      ],
+    ]);
+    expect(decode("ABCDEF+OpenSymbol", shared, [0x01, 0x02])).toBe(
+      "\u2022\u25b2",
+    );
+  });
+
+  it("keeps the private-use code point where no entry of a shared outline is for the code the /ToUnicode kept", () => {
+    const shared: ReadonlyMap<string, ReadonlyMap<string, string>> = new Map([
+      [
+        "OpenSymbol",
+        new Map([[`${outlineSignatureOfContours(TRIANGLE)}:41`, "\u25b2"]]),
+      ],
+    ]);
+    expect(decode("ABCDEF+OpenSymbol", shared, [0x02])).toBe("\uf06e");
+  });
 });
