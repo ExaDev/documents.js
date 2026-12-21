@@ -5,4 +5,4 @@
 - Source: https://www.unicode.org/wg2/docs/n4384.pdf, archived at https://web.archive.org/web/20261010172215/http://www.unicode.org/wg2/docs/n4384.pdf
 - The comment header is copied verbatim. The document lays the entries out in four columns per page; they are listed here one per line, ordered by code point, each entry's fields unchanged.
 
-`src/wingdings-characters.ts` (Wingdings) and `src/dingbat-characters.ts` (Wingdings 2, Wingdings 3 and Webdings) hold the tables `symbol-font-private-use.ts` reads, and `src/wingdings-characters.test.ts` checks every entry of them against this list.
+`src/text/symbol-fonts/wingdings-characters.ts` (Wingdings) and `src/text/symbol-fonts/dingbat-characters.ts` (Wingdings 2, Wingdings 3 and Webdings) hold the tables `src/text/symbol-fonts/symbol-font.ts` reads, and `src/text/symbol-fonts/wingdings-characters.test.ts` checks every entry of them against this list.

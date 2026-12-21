@@ -11,10 +11,7 @@ import {
   pdfRef,
   pdfStream,
 } from "./objects";
-import {
-  symbolFontOf,
-  withSymbolFontCharacters,
-} from "./symbol-font-private-use";
+import { withSymbolFontCharacters } from "./symbol-font-private-use";
 import { styleFromBaseFontName } from "./font-style";
 import { pageText } from "./test-support/page-text";
 import type { PdfDiagnostic } from "./diagnostics";
@@ -26,8 +23,10 @@ import {
 } from "./test-support/pdf-symbol-fonts";
 import { buildSfnt } from "./test-support/sfnt";
 import { buildNameTable } from "./test-support/sfnt-tables";
-import { WINGDINGS_CHARACTERS } from "./wingdings-characters";
 import { unbudgetedResolver } from "./test-support/resolver";
+import { symbolFontCharacter, symbolFontOf } from "byte-codec";
+import { symbolGlyphName } from "./encoding-symbol-tables";
+import { glyphNameToUnicode } from "./glyph-names";
 
 const NO_DIAGNOSTICS: PdfDiagnosticSink = () => undefined;
 
@@ -322,10 +321,15 @@ describe("withSymbolFontCharacters", () => {
     expect(withSymbolFontCharacters("wingdings", "")).toBe("");
   });
 
-  it("maps every Wingdings code that holds a character to a code point outside the Private Use Area", () => {
-    const privateUse = /\p{Co}/u;
-    for (const character of WINGDINGS_CHARACTERS) {
-      expect(privateUse.test(character)).toBe(false);
+  it("reads every Symbol code as the character the Adobe Glyph List gives its glyph name, which is what byte-codec's Symbol table holds", () => {
+    for (let code = 0; code <= 0xff; code++) {
+      const name = symbolGlyphName(code);
+      const text = name === undefined ? undefined : glyphNameToUnicode(name);
+      const derived =
+        text === undefined || text === "" || /^\p{Co}/u.test(text)
+          ? undefined
+          : text;
+      expect(symbolFontCharacter("symbol", code)).toBe(derived);
     }
   });
 });
