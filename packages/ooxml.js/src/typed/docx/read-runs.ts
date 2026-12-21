@@ -26,7 +26,12 @@ import {
   elementsWithTag,
   textContent,
 } from "../util";
-import { base64ToBytes } from "byte-codec";
+import {
+  base64ToBytes,
+  symbolFontOf,
+  withSymbolFontCharacters,
+  type SymbolFont,
+} from "byte-codec";
 import { emuToPt, twipsToPt } from "../shared/units";
 import {
   fieldCharType,
@@ -34,45 +39,81 @@ import {
   runInstructionText,
 } from "./constructs";
 import { readEmbeddedPayloadPart } from "../embedded";
-import { resolveRunProperties } from "./styles";
+import { resolveRunProperties, type ResolvedRunProperties } from "./styles";
 import { sniffImageFormat } from "../../image/sniff";
 // The run-reading family of the docx reader, split from read.ts: readRun and the paragraph run-event machinery (fields, simple fields, point anchors, links, page breaks) through readParagraphRuns. read.ts keeps paragraph assembly and the document walk.
+/**
+ * The character a `w:sym` draws: the one the symbol font it names has at the code, or the code point as written when the font is not a symbol font or draws no character at the code. `w:char` is the font's code in hexadecimal, as Word writes it (`F0FC` for Wingdings' tick).
+ */
+function symbolElementText(sym: XmlElement): string {
+  const code = attr(sym, "w:char");
+  if (code === undefined || !/^[0-9A-Fa-f]{1,6}$/u.test(code)) {
+    return "";
+  }
+  const font = attr(sym, "w:font");
+  return withSymbolFontCharacters(
+    font === undefined ? undefined : symbolFontOf(font),
+    String.fromCodePoint(Number.parseInt(code, 16)),
+  );
+}
+
+// The text one child of a run contributes to readRunText, `undefined` for a child that contributes none. A symbol font's private-use code point in a `w:t` reads as the character the font draws when the run is set in that font (`font`); a `w:sym` names its own font. Reading every length from this one function keeps the offsets findRunPageBreakOffset and recordLiftedPositions return in step with readRunText's text.
+function runChildText(
+  child: XmlElement,
+  font: SymbolFont | undefined,
+): string | undefined {
+  switch (child.tag) {
+    case "w:t":
+    case "w:delText":
+      return withSymbolFontCharacters(font, textContent(child));
+    case "w:tab":
+      return "\t";
+    case "w:br":
+    case "w:cr":
+      return "\n";
+    case "w:sym":
+      return symbolElementText(child);
+    default:
+      return undefined;
+  }
+}
+
 // A run's own w:t/w:delText/w:tab/w:br children are ordered and interleaved (e.g. "text" w:tab "more text" within one w:r) — concatenating only w:t would silently drop the tab. w:delText is the spelling a run takes inside a tracked deletion or move-from, and is read identically: a deletion's text is the whole point of carrying the deletion at all. w:tab becomes a literal '\t', w:br/w:cr a literal '\n' — every w:br type, including an explicit page break, still contributes that same literal '\n' to this run's own text (a mid-run page break's real, structural handling — splitting the paragraph in two — is findRunPageBreakOffset below plus splitParagraphAtPageBreak's own post-processing pass, not this function; readRunText stays the single "flatten this run to plain text" primitive every caller, including that split, shares).
-export function readRunText(run: XmlElement): string {
+/**
+ * The text of a run: its text, tabs, line breaks and symbol characters in order.
+ * @param run - The `w:r` element.
+ * @param font - The symbol font the run is set in, `undefined` for any other font.
+ */
+export function readRunText(run: XmlElement, font?: SymbolFont): string {
   let text = "";
   for (const child of run.children) {
     if (child.type !== "element") {
       continue;
     }
-    if (child.tag === "w:t" || child.tag === "w:delText") {
-      text += textContent(child);
-    } else if (child.tag === "w:tab") {
-      text += "\t";
-    } else if (child.tag === "w:br" || child.tag === "w:cr") {
-      text += "\n";
+    const childText = runChildText(child, font);
+    if (childText !== undefined) {
+      text += childText;
     }
   }
   return text;
 }
 
 // The character offset within readRunText(run)'s own return value that the run's FIRST page-type w:br (@w:type="page") falls at, or undefined when the run carries none. A run's w:br/w:cr children all become a literal '\n' in readRunText, indistinguishable from each other by text alone — this walks the identical children in the identical order, but stops accumulating the moment it meets a page-type break, so the caller learns exactly where in the flattened text that specific break sits without readRunText itself needing to know or care about break kinds.
-export function findRunPageBreakOffset(run: XmlElement): number | undefined {
+export function findRunPageBreakOffset(
+  run: XmlElement,
+  font?: SymbolFont,
+): number | undefined {
   let offset = 0;
   for (const child of run.children) {
     if (child.type !== "element") {
       continue;
     }
-    if (child.tag === "w:t" || child.tag === "w:delText") {
-      offset += textContent(child).length;
-    } else if (child.tag === "w:tab") {
-      offset += 1;
-    } else if (child.tag === "w:br") {
-      if (attr(child, "w:type") === "page") {
-        return offset;
-      }
-      offset += 1;
-    } else if (child.tag === "w:cr") {
-      offset += 1;
+    if (child.tag === "w:br" && attr(child, "w:type") === "page") {
+      return offset;
+    }
+    const childText = runChildText(child, font);
+    if (childText !== undefined) {
+      offset += childText.length;
     }
   }
   return undefined;
@@ -274,6 +315,7 @@ export function recordLiftedPositions(
   run: XmlElement,
   runIndex: number,
   out: Map<XmlElement, LiftedPosition>,
+  font?: SymbolFont,
 ): void {
   let offset = 0;
   for (const child of run.children) {
@@ -284,14 +326,9 @@ export function recordLiftedPositions(
       out.set(child, { runIndex, offset });
       continue;
     }
-    if (child.tag === "w:t" || child.tag === "w:delText") {
-      offset += textContent(child).length;
-    } else if (
-      child.tag === "w:tab" ||
-      child.tag === "w:br" ||
-      child.tag === "w:cr"
-    ) {
-      offset += 1;
+    const childText = runChildText(child, font);
+    if (childText !== undefined) {
+      offset += childText.length;
     }
   }
 }
@@ -339,14 +376,25 @@ export function readParagraphLiftedBlocks(
   return blocks;
 }
 
+/**
+ * The symbol font a run is set in, from the font family its properties resolve to.
+ */
+export function symbolFontOfRun(
+  props: ResolvedRunProperties,
+): SymbolFont | undefined {
+  return props.fontFamily === undefined
+    ? undefined
+    : symbolFontOf(props.fontFamily);
+}
+
 export function readRun(
   run: XmlElement,
   paragraph: XmlElement,
   context: DocxStyleContext,
+  props: ResolvedRunProperties = resolveRunProperties(run, paragraph, context),
 ): ContentRun {
-  const props = resolveRunProperties(run, paragraph, context);
   return {
-    text: readRunText(run),
+    text: readRunText(run, symbolFontOfRun(props)),
     bold: props.bold,
     italic: props.italic,
     underline: props.underline,
@@ -535,19 +583,26 @@ export function readParagraphRuns(
           }
           continue;
         }
+        const props = resolveRunProperties(node, paragraph, ctx.styles);
+        const font = symbolFontOfRun(props);
         if (events.pageBreak === undefined) {
-          const charIndex = findRunPageBreakOffset(node);
+          const charIndex = findRunPageBreakOffset(node, font);
           if (charIndex !== undefined) {
             events.pageBreak = { runIndex: runs.length, charIndex };
           }
         }
-        const run = readRun(node, paragraph, ctx.styles);
+        const run = readRun(node, paragraph, ctx.styles, props);
         runs.push(
           hyperlinkTarget === undefined
             ? run
             : { ...run, hyperlink: hyperlinkTarget },
         );
-        recordLiftedPositions(node, runs.length - 1, events.liftedPositions);
+        recordLiftedPositions(
+          node,
+          runs.length - 1,
+          events.liftedPositions,
+          font,
+        );
         recordReferenceAnchor(node);
       } else if (node.tag === "w:fldSimple") {
         const startRun = runs.length;
