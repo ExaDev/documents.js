@@ -31,7 +31,8 @@ export function withSymbolFontCharacters(
   return out;
 }
 
-function hasPrivateUse(text: string): boolean {
+/** Whether `text` holds a private-use code point. */
+export function hasPrivateUse(text: string): boolean {
   return /\p{Co}/u.test(text);
 }
 
