@@ -1,3 +1,9 @@
+## [5.10.12](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.11...pdf-codec%405.10.12) (2026-12-21)
+
+### Bug Fixes
+
+* **pdf-codec:** read an OpenSymbol subset's glyphs by their outlines ([b4d415e](https://github.com/ExaDev/documents.js/commit/b4d415e40d81bb3953b57e9ce08c21d64a73812f))
+
 ## [5.10.11](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.10...pdf-codec%405.10.11) (2026-12-21)
 
 ### Bug Fixes
