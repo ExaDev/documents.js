@@ -1,3 +1,9 @@
+## [5.10.13](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.12...pdf-codec%405.10.13) (2026-12-21)
+
+### Bug Fixes
+
+* **pdf-codec:** read an OpenSymbol glyph that several characters share by its symbol font code ([ffaf45f](https://github.com/ExaDev/documents.js/commit/ffaf45f4254a02b163cf904d47e2efc1ac0950eb))
+
 ## [5.10.12](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.11...pdf-codec%405.10.12) (2026-12-21)
 
 ### Bug Fixes

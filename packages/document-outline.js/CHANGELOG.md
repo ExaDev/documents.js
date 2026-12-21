@@ -1,3 +1,10 @@
+## [3.10.99](https://github.com/ExaDev/documents.js/compare/document-outline.js%403.10.98...document-outline.js%403.10.99) (2026-12-21)
+
+
+### Dependencies
+
+- Updated pdf-codec to 5.10.13
+
 ## [3.10.98](https://github.com/ExaDev/documents.js/compare/document-outline.js%403.10.97...document-outline.js%403.10.98) (2026-12-21)
 
 
