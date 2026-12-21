@@ -19,7 +19,7 @@ import { coreFaceTextsOfDifferences } from "./core-face-differences";
 import { glyphNameToUnicode } from "./glyph-names";
 import { symbolFontOf } from "byte-codec";
 import { hasPrivateUse, symbolFontTextReader } from "./symbol-font-private-use";
-import { lazyOutlineTexts, OUTLINE_CHARACTER_FACES } from "./outline-text";
+import { lazyOutlineReader, OUTLINE_CHARACTER_FACES } from "./outline-text";
 import { lazyToUnicodeFaceCorrections } from "./tounicode-face-corrections";
 import { cidToGlyphId } from "./cid-to-glyph-id";
 import {
@@ -340,7 +340,7 @@ function buildSimpleFont(fontDict: PdfDict, context: FontReadContext): PdfFont {
     baseFamily,
     context,
   );
-  const outlineTexts = lazyOutlineTexts(
+  const outlineText = lazyOutlineReader(
     (context.outlineCharacters ?? OUTLINE_CHARACTER_FACES).get(baseFamily),
     () => decodedFontProgram(descriptor, context),
   );
@@ -508,7 +508,7 @@ function buildSimpleFont(fontDict: PdfDict, context: FontReadContext): PdfFont {
         // A private-use code point from a face identified by its outlines is replaced by what the code's glyph draws, which the producer's CMap could not say.
         out +=
           (hasPrivateUse(viaToUnicode)
-            ? outlineTexts()?.get(code)
+            ? outlineText(code, viaToUnicode)
             : undefined) ?? symbolFontText(viaToUnicode);
         continue;
       }

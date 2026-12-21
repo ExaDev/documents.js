@@ -15,16 +15,14 @@ const WINDOWS_SYMBOL_BASE = 0xf000;
 const MAX_CODE = 0xff;
 
 /**
- * What each 8-bit code of an embedded TrueType program draws, read from the glyph's outline instead of any name or CMap: the program's glyph for the code is decoded, and its outline signature is looked up in `characters`.
+ * The outline signature of the glyph each 8-bit code of an embedded TrueType program draws, read from the glyph's outline instead of any name or CMap.
  *
- * A code is read through the program's Macintosh Roman cmap, else its Windows symbol cmap (the code plus 0xF000). A glyph with no outline, one the signatures do not hold, and a code the program does not map are left out.
+ * A code is read through the program's Macintosh Roman cmap, else its Windows symbol cmap (the code plus 0xF000). A glyph with no outline and a code the program does not map are left out.
  * @param program - The embedded TrueType program, decoded.
- * @param characters - The character each known outline signature draws.
- * @returns The character each code draws, or `undefined` where the program has no readable cmap, head, maxp or glyf table.
+ * @returns The signature of each code's glyph, or `undefined` where the program has no readable cmap, head, maxp or glyf table.
  */
-export function outlineTextsOfProgram(
+export function outlineSignaturesOfProgram(
   program: Uint8Array<ArrayBuffer>,
-  characters: ReadonlyMap<string, string>,
 ): ReadonlyMap<number, string> | undefined {
   const font = parseSfnt(program);
   const head = font === undefined ? undefined : parseHead(font);
@@ -53,18 +51,14 @@ export function outlineTextsOfProgram(
   ) {
     return undefined;
   }
-  const texts = new Map<number, string>();
+  const signatures = new Map<number, string>();
   const read = (code: number, glyphId: number | undefined): void => {
     if (glyphId === undefined || code < 0 || code > MAX_CODE) {
       return;
     }
     const outline = decodeGlyphOutline(glyf, glyphId);
-    const character =
-      outline === undefined
-        ? undefined
-        : characters.get(outlineSignature(outline));
-    if (character !== undefined) {
-      texts.set(code, character);
+    if (outline !== undefined) {
+      signatures.set(code, outlineSignature(outline));
     }
   };
   if (macintosh !== undefined) {
@@ -76,7 +70,7 @@ export function outlineTextsOfProgram(
       read(code - WINDOWS_SYMBOL_BASE, glyphId);
     });
   }
-  return texts;
+  return signatures;
 }
 
 /** The faces whose embedded subsets carry no glyph names and number their codes as the producer pleased, so that only a glyph's outline says what a code draws: LibreOffice's OpenSymbol, which stands in for Symbol and Wingdings and keeps the original private-use code point in its /ToUnicode CMap. Each maps an outline signature to the character that outline draws, by the face's family. */
@@ -85,30 +79,69 @@ export const OUTLINE_CHARACTER_FACES: ReadonlyMap<
   ReadonlyMap<string, string>
 > = new Map([["OpenSymbol", OPEN_SYMBOL_OUTLINE_CHARACTERS]]);
 
+// A symbol font's 8-bit code, as a /ToUnicode CMap keeps it: the code plus 0xF000, a Private Use Area code point.
+// A symbol font's codes start at the space, 0x20.
+const FIRST_SYMBOL_CODE = 0x20;
+const HEXADECIMAL = 16;
+const SYMBOL_CODE_FIRST = WINDOWS_SYMBOL_BASE + FIRST_SYMBOL_CODE;
+const SYMBOL_CODE_LAST = WINDOWS_SYMBOL_BASE + MAX_CODE;
+
 /**
- * What each code of an embedded program draws by its glyph's outline, read once the first time it is asked for, so a font whose text never needs it never decodes its program.
+ * The character a glyph draws, from its outline signature: the entry the signature has for the symbol font code the producer's /ToUnicode kept (`<signature>:<code in hex>`, which tells apart the characters of a signature several characters share), else the signature's own entry.
+ * @param characters - The character each outline signature, and each ambiguous signature and symbol font code, draws.
+ * @param signature - The glyph's outline signature.
+ * @param privateUse - The text the font's /ToUnicode CMap gave the code, a private-use code point where the producer kept a symbol font's code.
+ * @returns The character, or `undefined` where the tables do not hold the outline.
+ */
+export function outlineCharacterOf(
+  characters: ReadonlyMap<string, string>,
+  signature: string,
+  privateUse: string,
+): string | undefined {
+  const point = privateUse.codePointAt(0);
+  const symbolCode =
+    point !== undefined &&
+    privateUse.length === 1 &&
+    point >= SYMBOL_CODE_FIRST &&
+    point <= SYMBOL_CODE_LAST
+      ? point - WINDOWS_SYMBOL_BASE
+      : undefined;
+  return (
+    (symbolCode === undefined
+      ? undefined
+      : characters.get(`${signature}:${symbolCode.toString(HEXADECIMAL)}`)) ??
+    characters.get(signature)
+  );
+}
+
+/**
+ * What a code of an embedded program draws by its glyph's outline, reading the program the first time it is asked, so a font whose text never needs it never decodes its program.
  * @param characters - The character each outline signature draws for the font's face, `undefined` for a face not read by outline.
  * @param program - Reads the decoded embedded program, `undefined` where the font has none.
- * @returns The reader: the character each code draws, or `undefined` for a face not read by outline or a program that cannot be read.
+ * @returns The reader: the character a code's glyph draws given the text the font's /ToUnicode gave it, or `undefined` for a face not read by outline, a program that cannot be read, or an outline the tables do not hold.
  */
-export function lazyOutlineTexts(
+export function lazyOutlineReader(
   characters: ReadonlyMap<string, string> | undefined,
   program: () => Uint8Array<ArrayBuffer> | undefined,
-): () => ReadonlyMap<number, string> | undefined {
+): (code: number, privateUse: string) => string | undefined {
   let read:
-    { readonly texts: ReadonlyMap<number, string> | undefined } | undefined;
-  return () => {
+    | { readonly signatures: ReadonlyMap<number, string> | undefined }
+    | undefined;
+  return (code, privateUse) => {
     if (characters === undefined) {
       return undefined;
     }
     read ??= {
-      texts: (() => {
+      signatures: (() => {
         const bytes = program();
         return bytes === undefined
           ? undefined
-          : outlineTextsOfProgram(bytes, characters);
+          : outlineSignaturesOfProgram(bytes);
       })(),
     };
-    return read.texts;
+    const signature = read.signatures?.get(code);
+    return signature === undefined
+      ? undefined
+      : outlineCharacterOf(characters, signature, privateUse);
   };
 }
