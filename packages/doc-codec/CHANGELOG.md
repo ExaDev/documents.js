@@ -1,3 +1,10 @@
+## [6.1.32](https://github.com/ExaDev/documents.js/compare/doc-codec%406.1.31...doc-codec%406.1.32) (2026-12-21)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.4
+
 ## [6.1.31](https://github.com/ExaDev/documents.js/compare/doc-codec%406.1.30...doc-codec%406.1.31) (2026-12-21)
 
 

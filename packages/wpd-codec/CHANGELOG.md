@@ -1,3 +1,10 @@
+## [5.1.30](https://github.com/ExaDev/documents.js/compare/wpd-codec%405.1.29...wpd-codec%405.1.30) (2026-12-21)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.4
+
 ## [5.1.29](https://github.com/ExaDev/documents.js/compare/wpd-codec%405.1.28...wpd-codec%405.1.29) (2026-12-21)
 
 

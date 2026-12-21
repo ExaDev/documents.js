@@ -1,3 +1,14 @@
+## [5.10.11](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.10...pdf-codec%405.10.11) (2026-12-21)
+
+### Bug Fixes
+
+* **byte-codec:** read MathType MT Extra's characters in a PDF's text ([cee9d47](https://github.com/ExaDev/documents.js/commit/cee9d47bf8e5a319c02b90c8fa6800630e02b27e))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.4
+
 ## [5.10.10](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.9...pdf-codec%405.10.10) (2026-12-21)
 
 ### Code Refactoring

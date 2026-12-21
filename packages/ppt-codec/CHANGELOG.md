@@ -1,3 +1,10 @@
+## [2.2.32](https://github.com/ExaDev/documents.js/compare/ppt-codec%402.2.31...ppt-codec%402.2.32) (2026-12-21)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.4
+
 ## [2.2.31](https://github.com/ExaDev/documents.js/compare/ppt-codec%402.2.30...ppt-codec%402.2.31) (2026-12-21)
 
 

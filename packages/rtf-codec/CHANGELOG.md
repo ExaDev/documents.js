@@ -1,3 +1,10 @@
+## [8.1.33](https://github.com/ExaDev/documents.js/compare/rtf-codec%408.1.32...rtf-codec%408.1.33) (2026-12-21)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.4
+
 ## [8.1.32](https://github.com/ExaDev/documents.js/compare/rtf-codec%408.1.31...rtf-codec%408.1.32) (2026-12-21)
 
 

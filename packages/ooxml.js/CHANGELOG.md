@@ -1,3 +1,10 @@
+## [12.2.45](https://github.com/ExaDev/documents.js/compare/ooxml.js%4012.2.44...ooxml.js%4012.2.45) (2026-12-21)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.4
+
 ## [12.2.44](https://github.com/ExaDev/documents.js/compare/ooxml.js%4012.2.43...ooxml.js%4012.2.44) (2026-12-21)
 
 ### Bug Fixes

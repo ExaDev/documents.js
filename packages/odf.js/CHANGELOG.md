@@ -1,3 +1,10 @@
+## [11.2.13](https://github.com/ExaDev/documents.js/compare/odf.js%4011.2.12...odf.js%4011.2.13) (2026-12-21)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.4
+
 ## [11.2.12](https://github.com/ExaDev/documents.js/compare/odf.js%4011.2.11...odf.js%4011.2.12) (2026-12-21)
 
 

@@ -1,3 +1,9 @@
+## [2.1.4](https://github.com/ExaDev/documents.js/compare/byte-codec%402.1.3...byte-codec%402.1.4) (2026-12-21)
+
+### Bug Fixes
+
+* **byte-codec:** read MathType MT Extra's characters in a PDF's text ([cee9d47](https://github.com/ExaDev/documents.js/commit/cee9d47bf8e5a319c02b90c8fa6800630e02b27e))
+
 ## [2.1.3](https://github.com/ExaDev/documents.js/compare/byte-codec%402.1.2...byte-codec%402.1.3) (2026-12-21)
 
 ### Code Refactoring

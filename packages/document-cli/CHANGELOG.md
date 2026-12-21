@@ -1,3 +1,12 @@
+## [5.12.206](https://github.com/ExaDev/documents.js/compare/document-cli%405.12.205...document-cli%405.12.206) (2026-12-21)
+
+
+### Dependencies
+
+- Updated odf.js to 11.2.13
+- Updated document-outline.js to 3.10.97
+- Updated documents.js to 14.12.21
+
 ## [5.12.205](https://github.com/ExaDev/documents.js/compare/document-cli%405.12.204...document-cli%405.12.205) (2026-12-21)
 
 
