@@ -1,3 +1,9 @@
+## [2.1.3](https://github.com/ExaDev/documents.js/compare/byte-codec%402.1.2...byte-codec%402.1.3) (2026-12-21)
+
+### Code Refactoring
+
+* **byte-codec:** hold the symbol-font character tables for every format to read ([6a43004](https://github.com/ExaDev/documents.js/commit/6a4300491345bcf43b6f6d3ad8005dd8e03822c2))
+
 ## [2.1.2](https://github.com/ExaDev/documents.js/compare/byte-codec%402.1.1...byte-codec%402.1.2) (2026-12-03)
 
 ### Tests

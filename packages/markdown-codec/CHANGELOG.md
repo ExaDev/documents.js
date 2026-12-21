@@ -1,3 +1,10 @@
+## [11.2.7](https://github.com/ExaDev/documents.js/compare/markdown-codec%4011.2.6...markdown-codec%4011.2.7) (2026-12-21)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.3
+
 ## [11.2.6](https://github.com/ExaDev/documents.js/compare/markdown-codec%4011.2.5...markdown-codec%4011.2.6) (2026-12-03)
 
 ### Bug Fixes

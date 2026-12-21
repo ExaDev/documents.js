@@ -1,3 +1,10 @@
+## [4.16.12](https://github.com/ExaDev/documents.js/compare/xls-codec%404.16.11...xls-codec%404.16.12) (2026-12-21)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.3
+
 ## [4.16.11](https://github.com/ExaDev/documents.js/compare/xls-codec%404.16.10...xls-codec%404.16.11) (2026-12-03)
 
 ### Bug Fixes

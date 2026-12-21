@@ -1,3 +1,14 @@
+## [12.2.44](https://github.com/ExaDev/documents.js/compare/ooxml.js%4012.2.43...ooxml.js%4012.2.44) (2026-12-21)
+
+### Bug Fixes
+
+* **ooxml.js:** read a Word w:sym and the symbol-font characters of a run ([fa63860](https://github.com/ExaDev/documents.js/commit/fa638607e4918362045c7a50372e4da16ccf9040)), closes [#1892](https://github.com/ExaDev/documents.js/issues/1892)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.3
+
 ## [12.2.43](https://github.com/ExaDev/documents.js/compare/ooxml.js%4012.2.42...ooxml.js%4012.2.43) (2026-12-03)
 
 ### Build System

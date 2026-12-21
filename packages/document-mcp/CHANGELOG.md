@@ -1,3 +1,13 @@
+## [4.14.260](https://github.com/ExaDev/documents.js/compare/document-mcp%404.14.259...document-mcp%404.14.260) (2026-12-21)
+
+
+### Dependencies
+
+- Updated odf.js to 11.2.12
+- Updated wpd-codec to 5.1.29
+- Updated documents.js to 14.12.20
+- Updated document-operations to 1.1.255
+
 ## [4.14.259](https://github.com/ExaDev/documents.js/compare/document-mcp%404.14.258...document-mcp%404.14.259) (2026-12-20)
 
 

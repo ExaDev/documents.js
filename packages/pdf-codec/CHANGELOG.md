@@ -1,3 +1,14 @@
+## [5.10.10](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.9...pdf-codec%405.10.10) (2026-12-21)
+
+### Code Refactoring
+
+* **byte-codec:** hold the symbol-font character tables for every format to read ([6a43004](https://github.com/ExaDev/documents.js/commit/6a4300491345bcf43b6f6d3ad8005dd8e03822c2))
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.3
+
 ## [5.10.9](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.8...pdf-codec%405.10.9) (2026-12-08)
 
 ### Bug Fixes

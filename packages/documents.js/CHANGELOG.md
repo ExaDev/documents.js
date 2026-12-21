@@ -1,3 +1,20 @@
+## [14.12.20](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.19...documents.js%4014.12.20) (2026-12-21)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.3
+- Updated epub-codec to 5.1.25
+- Updated markdown-codec to 11.2.7
+- Updated odf.js to 11.2.12
+- Updated pdf-codec to 5.10.10
+- Updated doc-codec to 6.1.31
+- Updated ooxml.js to 12.2.44
+- Updated ppt-codec to 2.2.31
+- Updated rtf-codec to 8.1.32
+- Updated wpd-codec to 5.1.29
+- Updated xls-codec to 4.16.12
+
 ## [14.12.19](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.18...documents.js%4014.12.19) (2026-12-20)
 
 ### Bug Fixes

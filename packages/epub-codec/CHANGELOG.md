@@ -1,3 +1,10 @@
+## [5.1.25](https://github.com/ExaDev/documents.js/compare/epub-codec%405.1.24...epub-codec%405.1.25) (2026-12-21)
+
+
+### Dependencies
+
+- Updated byte-codec to 2.1.3
+
 ## [5.1.24](https://github.com/ExaDev/documents.js/compare/epub-codec%405.1.23...epub-codec%405.1.24) (2026-12-03)
 
 ### Build System
