@@ -18,7 +18,8 @@ import { styleFromBaseFontName } from "./font-style";
 import { coreFaceTextsOfDifferences } from "./core-face-differences";
 import { glyphNameToUnicode } from "./glyph-names";
 import { symbolFontOf } from "byte-codec";
-import { symbolFontTextReader } from "./symbol-font-private-use";
+import { hasPrivateUse, symbolFontTextReader } from "./symbol-font-private-use";
+import { lazyOutlineTexts, OUTLINE_CHARACTER_FACES } from "./outline-text";
 import { lazyToUnicodeFaceCorrections } from "./tounicode-face-corrections";
 import { cidToGlyphId } from "./cid-to-glyph-id";
 import {
@@ -57,6 +58,8 @@ export interface FontReadContext {
   readonly sink: PdfDiagnosticSink;
   /** The verified font subsets to read a font through, by the SHA-256 of its decoded program; the subsets `verified-glyph-tables.ts` holds when absent. Supplied by a test that builds its own. */
   readonly verifiedGlyphTables?: ReadonlyMap<string, VerifiedGlyphTableSource>;
+  /** The outline signatures of each face read by what its glyphs draw, by face family, and the character each signature draws; the tables `glyph-data` holds when absent. Supplied by a test that builds its own. */
+  readonly outlineCharacters?: ReadonlyMap<string, ReadonlyMap<string, string>>;
 }
 
 const BITS_PER_BYTE = 8; // For combining two big-endian bytes into one two-byte CID/code.
@@ -215,6 +218,23 @@ function lazyVerifiedGlyphTable(
   };
 }
 
+// The decoded embedded program of a font, read only when asked for.
+function decodedFontProgram(
+  descriptor: PdfDict | undefined,
+  context: FontReadContext,
+): Uint8Array<ArrayBuffer> | undefined {
+  for (const key of ["FontFile2", "FontFile3", "FontFile"]) {
+    const stream =
+      descriptor === undefined
+        ? undefined
+        : context.resolver.resolve(dictGet(descriptor, key));
+    if (stream?.kind === "stream") {
+      return context.resolver.decodeStream(stream, context.sink).bytes;
+    }
+  }
+  return undefined;
+}
+
 // The digest of each embedded font stream's decoded program, by the stream object the resolver hands out (one per indirect object). Many font dictionaries can name one stream, and a hostile file can make that stream large and the dictionaries many: decoding and hashing it for each would repeat the same work, so it is done once per stream, however many fonts share it. Only the digest is kept (64 characters), never the decoded bytes: a file of many distinct streams would otherwise hold every one of them decoded for as long as the document's objects live. Held weakly, so the digests go with the objects.
 const PROGRAM_DIGESTS = new WeakMap<object, string>();
 
@@ -319,6 +339,10 @@ function buildSimpleFont(fontDict: PdfDict, context: FontReadContext): PdfFont {
     descriptor,
     baseFamily,
     context,
+  );
+  const outlineTexts = lazyOutlineTexts(
+    (context.outlineCharacters ?? OUTLINE_CHARACTER_FACES).get(baseFamily),
+    () => decodedFontProgram(descriptor, context),
   );
 
   const widthsArr = resolvedArray(dictGet(fontDict, "Widths"), context);
@@ -481,7 +505,11 @@ function buildSimpleFont(fontDict: PdfDict, context: FontReadContext): PdfFont {
       }
       const viaToUnicode = toUnicode?.lookup(code);
       if (viaToUnicode !== undefined) {
-        out += symbolFontText(viaToUnicode);
+        // A private-use code point from a face identified by its outlines is replaced by what the code's glyph draws, which the producer's CMap could not say.
+        out +=
+          (hasPrivateUse(viaToUnicode)
+            ? outlineTexts()?.get(code)
+            : undefined) ?? symbolFontText(viaToUnicode);
         continue;
       }
       const unicode = unicodeForCode(code);
