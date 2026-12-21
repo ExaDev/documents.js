@@ -10,3 +10,4 @@ export * from "./image/png-encode";
 export * from "./image/png-decode";
 export * from "./image/png-filter";
 export * from "./image/jpeg-info";
+export * from "./text/symbol-fonts/symbol-font";

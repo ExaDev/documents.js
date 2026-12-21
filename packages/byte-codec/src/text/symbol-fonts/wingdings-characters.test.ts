@@ -11,7 +11,7 @@ import { WINGDINGS_CHARACTERS } from "./wingdings-characters";
 function sourceReferences(): ReadonlyMap<number, string> {
   const text = readFileSync(
     new URL(
-      "../assets/unicode-wingdings/source-references.txt",
+      "../../../assets/unicode-wingdings/source-references.txt",
       import.meta.url,
     ),
     "utf8",

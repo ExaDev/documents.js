@@ -17,7 +17,8 @@ import { resolveStandardFont } from "./fonts";
 import { styleFromBaseFontName } from "./font-style";
 import { coreFaceTextsOfDifferences } from "./core-face-differences";
 import { glyphNameToUnicode } from "./glyph-names";
-import { symbolFontOf, symbolFontTextReader } from "./symbol-font-private-use";
+import { symbolFontOf } from "byte-codec";
+import { symbolFontTextReader } from "./symbol-font-private-use";
 import { lazyToUnicodeFaceCorrections } from "./tounicode-face-corrections";
 import { cidToGlyphId } from "./cid-to-glyph-id";
 import {
