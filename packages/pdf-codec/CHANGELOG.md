@@ -1,3 +1,9 @@
+## [5.10.14](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.13...pdf-codec%405.10.14) (2026-12-23)
+
+### Bug Fixes
+
+* **pdf-codec:** read BSsymb10 amendment markers by their outlines ([6a1f087](https://github.com/ExaDev/documents.js/commit/6a1f087062d6a855f48bd4f20a99b4ed842d662a))
+
 ## [5.10.13](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.12...pdf-codec%405.10.13) (2026-12-21)
 
 ### Bug Fixes

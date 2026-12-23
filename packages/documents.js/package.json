@@ -1,6 +1,6 @@
 {
   "name": "documents.js",
-  "version": "14.12.23",
+  "version": "14.12.24",
   "description": "Converts between docx, pptx, odt, odp, ods, odg, xlsx, csv, svg, markdown, rtf, doc, xls, ppt and PDF through one shared, Zod-typed content schema (wpd read-only), plus read+write editors for OOXML and OpenDocument. Worker-isomorphic.",
   "type": "module",
   "repository": {
@@ -111,7 +111,7 @@
     "markdown-codec": "11.2.8",
     "odf.js": "11.2.13",
     "ooxml.js": "12.2.45",
-    "pdf-codec": "5.10.13",
+    "pdf-codec": "5.10.14",
     "ppt-codec": "2.2.32",
     "rtf-codec": "8.1.33",
     "temml": "0.13.4",
