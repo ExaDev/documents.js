@@ -649,6 +649,87 @@ function expectedSampleLength(
   );
 }
 
+/** Whether an image dictionary is an `/ImageMask` stencil (ISO 32000-1 8.9.6.2): a shape painted in the current fill colour, not a picture of its own. */
+export function isStencil(dict: PdfDict): boolean {
+  return asBool(dictGet(dict, "ImageMask") ?? dictGet(dict, "IM")) === true;
+}
+
+/**
+ * A stencil as the picture it paints: `color` wherever the mask paints and transparent elsewhere, at the mask's own size.
+ * @returns The PNG, or undefined, with the diagnostic saying why, for a mask of no usable size or in a filter this package does not decode.
+ */
+export function readStencilImage(
+  dict: PdfDict,
+  raw: Uint8Array<ArrayBuffer>,
+  resolver: Readonly<PdfObjectResolver>,
+  sink: PdfDiagnosticSink,
+  color: { readonly r: number; readonly g: number; readonly b: number },
+): ExtractedPdfImage | undefined {
+  const width = asNumber(dictGet(dict, "Width") ?? dictGet(dict, "W"));
+  const height = asNumber(dictGet(dict, "Height") ?? dictGet(dict, "H"));
+  const decoded = resolver.decodeStream(
+    { kind: "stream", dict, raw },
+    sink,
+    () =>
+      width === undefined || height === undefined
+        ? undefined
+        : Math.ceil(width / BITS_PER_BYTE) * height,
+  );
+  if (decoded.remainingFilter !== undefined) {
+    return undefined;
+  }
+  if (
+    width === undefined ||
+    height === undefined ||
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    width > PNG_MAX_DIMENSION ||
+    height > PNG_MAX_DIMENSION ||
+    width * height > PNG_MAX_PIXELS
+  ) {
+    sink({
+      code: "image/undecodable",
+      severity: "warning",
+      message:
+        "stencil mask has an invalid, out-of-range, or unusably large /Width or /Height; skipping",
+    });
+    return undefined;
+  }
+  const decodeArr = asArray(dictGet(dict, "Decode") ?? dictGet(dict, "D"));
+  // Under the default /Decode a 0 sample paints; [1 0] swaps them, which the grey raster has already applied.
+  const samples = decodeImageSamples(
+    decoded.bytes,
+    width,
+    height,
+    1,
+    { kind: "gray" },
+    decodeArr !== undefined && asNumber(decodeArr[0]) === 1,
+  ).data;
+  const rgb = [color.r, color.g, color.b].map((channel) =>
+    Math.round(channel * MAX_BYTE_VALUE),
+  );
+  const data = new Uint8Array(width * height * RGB_CHANNEL_COUNT);
+  const alpha = new Uint8Array(width * height);
+  for (let pixel = 0; pixel < alpha.length; pixel++) {
+    data.set(rgb, pixel * RGB_CHANNEL_COUNT);
+    alpha[pixel] = samples[pixel] === 0 ? MAX_BYTE_VALUE : 0;
+  }
+  return {
+    format: "png",
+    bytes: encodePng({
+      width,
+      height,
+      channels: RGB_CHANNEL_COUNT,
+      data,
+      alpha,
+    }),
+    widthPx: width,
+    heightPx: height,
+  };
+}
+
 export function readImageXObject(
   dict: PdfDict,
   raw: Uint8Array<ArrayBuffer>,
@@ -657,7 +738,7 @@ export function readImageXObject(
 ): ExtractedPdfImage | undefined {
   // The resolver knows a stream by its dictionary, so an image XObject's dictionary names its object in a budget error, and an inline image's, which belongs to no object, names it as inline.
   const stream: PdfStream = { kind: "stream", dict, raw };
-  if (asBool(dictGet(dict, "ImageMask") ?? dictGet(dict, "IM")) === true) {
+  if (isStencil(dict)) {
     sink({
       code: "image/mask-unsupported",
       severity: "info",

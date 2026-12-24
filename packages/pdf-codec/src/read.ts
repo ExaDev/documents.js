@@ -2,6 +2,7 @@ import { readPageAnnotations } from "./annotations";
 import type { ImageRegistry } from "./read-convert";
 import {
   convertExtractedItem,
+  isStencilOnlyPage,
   readLinkAnnotations,
   readPageNotes,
 } from "./read-convert";
@@ -350,6 +351,7 @@ function readPage(
       sink,
       layerNameOf,
     });
+    const paintStencils = isStencilOnlyPage(extracted);
     for (const item of extracted) {
       const converted = convertExtractedItem(
         item,
@@ -358,6 +360,7 @@ function readPage(
         imageRegistry,
         resolver,
         sink,
+        paintStencils,
       );
       if (
         converted === undefined ||

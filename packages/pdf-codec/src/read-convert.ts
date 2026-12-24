@@ -4,7 +4,7 @@ import { crc32 } from "./bytes/crc32";
 import type { FontResolverService } from "./font-read";
 import { decodePdfString } from "./pdf-text";
 import { NOTES_ANNOTATION_AUTHOR } from "./notes-annotation-author";
-import { readImageXObject } from "./images-read";
+import { readImageXObject, readStencilImage } from "./images-read";
 import type { PdfDiagnosticSink } from "./diagnostics";
 import type { Color as LayoutColor, LayoutFont } from "document-schema.js";
 import type { ExtractedPdfImage } from "./images-read";
@@ -63,6 +63,7 @@ export interface ImageRegistry {
  * @param imageRegistry - Where images are decoded into, or undefined for a read that skips images, which converts no image item and decodes no image stream.
  * @param resolver - Resolves indirect objects an image names.
  * @param sink - Receives diagnostics.
+ * @param paintStencils - Whether an `/ImageMask` stencil is converted to the picture it paints (`isStencilOnlyPage`); otherwise it converts to none.
  * @returns The layout item, or undefined for an item that converts to none: an image that could not be decoded, or any image when `imageRegistry` is undefined.
  */
 export function convertExtractedItem(
@@ -72,6 +73,7 @@ export function convertExtractedItem(
   imageRegistry: ImageRegistry | undefined,
   resolver: Readonly<PdfObjectResolver>,
   sink: PdfDiagnosticSink,
+  paintStencils = false,
 ): LayoutItem | undefined {
   if (item.kind === "text") {
     return convertText(item, pageMatrix, fontResolver);
@@ -90,6 +92,16 @@ export function convertExtractedItem(
   }
   if (imageRegistry === undefined) {
     return undefined;
+  }
+  if (paintStencils && item.stencilColor !== undefined) {
+    return convertStencil(
+      item,
+      item.stencilColor,
+      pageMatrix,
+      imageRegistry.images,
+      resolver,
+      sink,
+    );
   }
   if (item.kind === "image") {
     return convertImage(
@@ -371,6 +383,65 @@ export function resolveCachedImageId(
   );
   cache.set(dict, imageId);
   return imageId;
+}
+
+/** Whether stencils are all a page's content has to show: it has at least one, and no text and no other image. Such a page (a bilevel scan written as masks) would otherwise read as blank, while beside words or a picture a stencil is left out. */
+export function isStencilOnlyPage(items: readonly ExtractedItem[]): boolean {
+  let stencils = false;
+  for (const item of items) {
+    if (item.kind === "text") {
+      return false;
+    }
+    if (item.kind === "image" || item.kind === "inlineImage") {
+      if (item.stencilColor === undefined) {
+        return false;
+      }
+      stencils = true;
+    }
+  }
+  return stencils;
+}
+
+// A stencil painted in its fill colour. Not cached by its dictionary, since one mask drawn in two colours is two pictures.
+function convertStencil(
+  item: ExtractedImage | ExtractedInlineImage,
+  color: Readonly<LayoutColor>,
+  pageMatrix: Matrix,
+  images: Record<string, LayoutImageAsset>,
+  resolver: Readonly<PdfObjectResolver>,
+  sink: PdfDiagnosticSink,
+) {
+  let source: { dict: PdfDict; raw: Uint8Array<ArrayBuffer> } | undefined;
+  if (item.kind === "inlineImage") {
+    source = { dict: item.dict, raw: item.data };
+  } else {
+    const xobjects = resolver.resolveDict(dictGet(item.resources, "XObject"));
+    const xobj =
+      xobjects === undefined
+        ? undefined
+        : resolver.resolve(dictGet(xobjects, item.resourceName));
+    source = xobj?.kind === "stream" ? xobj : undefined;
+  }
+  const decoded =
+    source === undefined
+      ? undefined
+      : readStencilImage(source.dict, source.raw, resolver, sink, color);
+  if (decoded === undefined) {
+    return undefined;
+  }
+  return {
+    kind: "image" as const,
+    imageId: registerExtractedImage(
+      decoded.format,
+      decoded.bytes,
+      decoded.widthPx,
+      decoded.heightPx,
+      images,
+      decoded.original,
+    ),
+    ...imagePlacementFrom(multiplyMatrices(item.matrix, pageMatrix)),
+    ...(item.layerName !== undefined ? { layer: item.layerName } : {}),
+  };
 }
 
 export function convertImage(
