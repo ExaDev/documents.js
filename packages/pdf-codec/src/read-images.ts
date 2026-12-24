@@ -163,7 +163,7 @@ function visiblePlacement(
     multiplyMatrices(matrix, page.pageMatrix),
   );
   const visible = itemIntersectsVisibleRegion(
-    { kind: "image", imageId: "", ...frame },
+    { kind: "image", imageId: "", ...frame, rotationDeg },
     page.widthPt,
     page.heightPt,
   );
