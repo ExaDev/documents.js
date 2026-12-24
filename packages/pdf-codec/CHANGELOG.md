@@ -1,3 +1,9 @@
+## [5.10.15](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.14...pdf-codec%405.10.15) (2026-12-24)
+
+### Bug Fixes
+
+* **pdf-codec:** keep turned and mirrored images that show on their page ([56ec3e3](https://github.com/ExaDev/documents.js/commit/56ec3e3fedca59c8b90eb1795dde9574aea5f882))
+
 ## [5.10.14](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.13...pdf-codec%405.10.14) (2026-12-23)
 
 ### Bug Fixes
