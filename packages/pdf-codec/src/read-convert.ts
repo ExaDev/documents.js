@@ -290,9 +290,12 @@ export function imagePlacementFrom(matrix: Matrix): {
   rotationDeg: number | undefined;
 } {
   const rotationDeg = matrixRotationDegrees(matrix);
+  // A mirrored placement (a negative determinant) lies on the other side of its x axis from the frame an anchor and a rotation describe, so the frame's anchor is the image's other left-hand corner: the frame then covers what the image covers. The mirroring itself has no field in the layout model.
+  const [a, b, c, d, e, f] = matrix;
+  const mirrored = a * d - b * c < 0;
   return {
-    xPt: matrix[4],
-    yPt: matrix[5],
+    xPt: mirrored ? e + c : e,
+    yPt: mirrored ? f + d : f,
     widthPt: matrixScaleX(matrix),
     heightPt: matrixScaleY(matrix),
     rotationDeg: rotationDeg !== 0 ? rotationDeg : undefined,

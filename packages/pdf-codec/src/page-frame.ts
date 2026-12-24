@@ -242,9 +242,9 @@ function contentItemBounds(item: LayoutItem): RotatedRectBounds | undefined {
     item.kind === "ellipse"
   ) {
     if (
-      item.kind !== "text" ||
+      (item.kind !== "text" && item.kind !== "image") ||
       item.rotationDeg === undefined ||
-      item.rotationDeg % HALF_TURN_DEG === 0
+      item.rotationDeg % DEGREES_PER_TURN === 0
     ) {
       // widthPt is optional on text (reported, not measured, on some paths) — a missing width still bounds the run to its anchor plus size, never an unbounded extent.
       return frameBounds(
@@ -254,15 +254,17 @@ function contentItemBounds(item: LayoutItem): RotatedRectBounds | undefined {
         item.kind === "text" ? item.sizePt : item.heightPt,
       );
     }
-    // An obliquely rotated run's frame no longer bounds it: rotate the (width x size) frame's corners about the run's own anchor, which the conversion places invariantly, and take the hull. Generous by construction (the glyph ink stays within the em box), which errs toward keeping an edge-straddling run — the right direction for a visibility filter.
+    // A turned frame does not cover what an upright one from the same anchor would: rotate the frame's corners (width x size for a run, width x height for an image) about the item's own anchor, which the conversion places invariantly, and take the hull. Generous for a run by construction (the glyph ink stays within the em box), which errs toward keeping an edge-straddling run — the right direction for a visibility filter. A page's /Rotate turns every image on it, so a scan a fraction larger than its page would otherwise be judged wholly outside it.
+    const widthPt = item.widthPt ?? 0;
+    const heightPt = item.kind === "text" ? item.sizePt : item.heightPt;
     const rotationDeg = item.rotationDeg;
     const anchorX = item.xPt;
     const anchorY = item.yPt;
     const corners: readonly (readonly [number, number])[] = [
       [0, 0],
-      [item.widthPt ?? 0, 0],
-      [0, item.sizePt],
-      [item.widthPt ?? 0, item.sizePt],
+      [widthPt, 0],
+      [0, heightPt],
+      [widthPt, heightPt],
     ];
     const rotated = corners.map(([dx, dy]) =>
       rotatePointAboutCenter(
