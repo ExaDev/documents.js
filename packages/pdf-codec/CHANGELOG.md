@@ -1,3 +1,9 @@
+## [5.10.16](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.15...pdf-codec%405.10.16) (2026-12-24)
+
+### Bug Fixes
+
+* **pdf-codec:** report the stencils of a page holding nothing else ([42eb6d2](https://github.com/ExaDev/documents.js/commit/42eb6d21577798c4d79051caf65e9f0d14001976)), closes [#1903](https://github.com/ExaDev/documents.js/issues/1903)
+
 ## [5.10.15](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.14...pdf-codec%405.10.15) (2026-12-24)
 
 ### Bug Fixes
