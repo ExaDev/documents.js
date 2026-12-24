@@ -99,7 +99,7 @@ export interface PdfImages {
    *
    * An `xobject` locator is not checked against a listing: it names any image XObject stream in the file by its object number, so one naming a stream no page draws (another image's `/SMask`, or a page's `/Thumb` thumbnail) decodes that stream as an image, as `readPdf` would decode it had a page drawn it. The handle keeps the inline images of the last page it found an inline image on, so decoding a page's inline images one after another interprets that page once.
    * @param locator - The image, as a listing of this same file named it.
-   * @returns The image, or undefined for one `readPdf` would leave out of its registry too (an `/ImageMask` stencil, an unsupported filter, colour space or bit depth, an invalid size, or an undecodable stream), with the same diagnostic `readPdf` reports for it.
+   * @returns The image, or undefined for one `readPdf` would leave out of its registry too (an `/ImageMask` stencil, which `readPdf` reports only on a page painted by stencils alone, painted in that page's fill colour, and which neither this listing nor this decode reports; an unsupported filter, colour space or bit depth, an invalid size, or an undecodable stream), with the same diagnostic `readPdf` reports for it.
    * @throws PdfImageLocatorError if the locator names nothing that can be decoded as an image: an object that is not a stream whose `/Subtype` is `/Image`, or a page index or occurrence that is negative, not an integer, or past the page's inline images.
    */
   decode: (locator: PdfImageLocator) => DecodedPdfImage | undefined;

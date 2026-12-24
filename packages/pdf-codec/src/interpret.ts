@@ -1,5 +1,6 @@
 import type { Point } from "document-schema.js";
 // The colour module alone rather than the package barrel, which would load every content and layout schema document-schema.js defines (about 7 MB of heap) into a reader that only needs this one constant.
+import { isStencil } from "./images-read";
 import { COLOR_BLACK } from "document-schema.js/color";
 import type { Matrix } from "./matrix";
 import {
@@ -456,6 +457,7 @@ function runContentStream(
         resources,
         matrix: gs.ctm,
         ...(ownLayer !== undefined ? { layerName: ownLayer } : {}),
+        ...(isStencil(xobj.dict) ? { stencilColor: gs.fillColor } : {}),
       });
       return;
     }
@@ -514,6 +516,7 @@ function runContentStream(
         dict: token.image.dict,
         data: token.image.data,
         matrix: gs.ctm,
+        ...(isStencil(token.image.dict) ? { stencilColor: gs.fillColor } : {}),
       });
       continue;
     }

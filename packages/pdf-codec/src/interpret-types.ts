@@ -100,6 +100,7 @@ export interface ExtractedImage {
   readonly matrix: Matrix; // the CTM at the moment of Do — placement is x=ctm[4], y=ctm[5], width=|ctm[0]|, height=|ctm[3]| for the axis-aligned case
   readonly layerName?: string; // the optional-content group in scope, or the image XObject dict's own /OC
   readonly mcid?: number; // the /MCID in scope — ownership is as much a fact of an image as layer membership (unlike /OC, an XObject dict cannot carry /MCID itself)
+  readonly stencilColor?: LayoutColor; // the fill colour in effect, present only for an /ImageMask stencil, which paints in it
 }
 
 export interface ExtractedInlineImage {
@@ -109,6 +110,7 @@ export interface ExtractedInlineImage {
   readonly matrix: Matrix;
   readonly layerName?: string;
   readonly mcid?: number; // the /MCID in scope — ownership is as much a fact of an inline image as layer membership
+  readonly stencilColor?: LayoutColor; // the fill colour in effect, present only for an /ImageMask stencil, which paints in it
 }
 
 export type ExtractedItem =
