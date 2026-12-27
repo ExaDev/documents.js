@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   isRecord,
+  isRegisteredOnNpm,
   readWorkspacePackage,
   resolveDiffBase,
   touchedPackageDirectories,
@@ -126,5 +130,77 @@ describe("isRecord", () => {
 
   it("rejects a primitive", () => {
     expect(isRecord("string")).toBe(false);
+  });
+});
+
+describe("isRegisteredOnNpm", () => {
+  let stubDirectory: string | undefined;
+
+  // Puts a `pnpm` on PATH that replays what the real one writes, so the exec plumbing is exercised without a registry.
+  function stubPnpm(exitCode: number, stdout: string): void {
+    stubDirectory = mkdtempSync(join(tmpdir(), "stub-pnpm-"));
+    const stub = join(stubDirectory, "pnpm");
+    writeFileSync(
+      stub,
+      `#!/bin/sh\ncat <<'OUTPUT'\n${stdout}\nOUTPUT\nexit ${String(exitCode)}\n`,
+    );
+    chmodSync(stub, 0o755);
+    vi.stubEnv("PATH", `${stubDirectory}${delimiter}${process.env.PATH ?? ""}`);
+  }
+
+  function errorReport(code: string, message: string): string {
+    return JSON.stringify({ error: { code, message } });
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    if (stubDirectory !== undefined) {
+      rmSync(stubDirectory, { recursive: true });
+      stubDirectory = undefined;
+    }
+  });
+
+  it("is true when pnpm info succeeds", () => {
+    stubPnpm(0, '"1.0.0"');
+    // A name the real registry does not have, so only the stub can answer true.
+    expect(isRegisteredOnNpm("zz-only-the-stub-knows-this")).toBe(true);
+  });
+
+  it("is false when the registry has never heard of the name", () => {
+    stubPnpm(
+      1,
+      errorReport(
+        "ERR_PNPM_FETCH_404",
+        "GET https://registry.npmjs.org/thing: Not Found - 404",
+      ),
+    );
+    expect(isRegisteredOnNpm("thing")).toBe(false);
+  });
+
+  it("is false when every version of the name was unpublished", () => {
+    stubPnpm(
+      1,
+      errorReport(
+        "ERR_PNPM_PACKAGE_NOT_FOUND",
+        "No versions available for thing because it was unpublished",
+      ),
+    );
+    expect(isRegisteredOnNpm("thing")).toBe(false);
+  });
+
+  it("throws on any other error code, rather than reading it as unpublished", () => {
+    stubPnpm(
+      1,
+      errorReport(
+        "ERR_PNPM_FETCH_500",
+        "GET https://registry.npmjs.org/E404: Internal Server Error - 500",
+      ),
+    );
+    expect(() => isRegisteredOnNpm("E404")).toThrow(/ERR_PNPM_FETCH_500/);
+  });
+
+  it("throws when the failure carries no error report", () => {
+    stubPnpm(1, "segmentation fault");
+    expect(() => isRegisteredOnNpm("thing")).toThrow(/segmentation fault/);
   });
 });

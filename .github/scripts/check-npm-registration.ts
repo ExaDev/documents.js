@@ -77,23 +77,46 @@ function git(args: readonly string[]): string {
   return execFileSync("git", args, { encoding: "utf8" });
 }
 
-// pnpm info shells out to the configured registry the same way the release job's own publish step resolves it, so this reports the exact registry state the release job will actually meet — rather than duplicating that resolution with a raw fetch against a hardcoded registry URL. `pnpm info <name> version` prints nothing useful on success (the field this check cares about is only "does the package exist at all", not any particular version), so only the exit status and stderr matter.
+// The codes `pnpm info <name> version --json` reports when the registry holds no version of a name: FETCH_404 for one it has never heard of, PACKAGE_NOT_FOUND for one whose versions have all been unpublished. Both come from pnpm's own view command (pnpm/crates/cli/src/cli_args/view.rs in pnpm/pnpm).
+const NOT_FOUND_CODES: ReadonlySet<string> = new Set([
+  "ERR_PNPM_FETCH_404",
+  "ERR_PNPM_PACKAGE_NOT_FOUND",
+]);
+
+// With --json, a failed `pnpm info` writes `{"error": {"code", "message"}}` to stdout. Output that is not that report yields no code, so the caller reports the failure instead of guessing what it meant.
+function errorCode(stdout: string): string | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stdout);
+  } catch {
+    return undefined;
+  }
+  if (isRecord(parsed) && isRecord(parsed.error)) {
+    const { code } = parsed.error;
+    return typeof code === "string" ? code : undefined;
+  }
+  return undefined;
+}
+
+// pnpm info shells out to the configured registry the same way the release job's own publish step resolves it, so this reports the exact registry state the release job will actually meet — rather than duplicating that resolution with a raw fetch against a hardcoded registry URL. The version it prints on success is irrelevant: the only question is whether the package exists at all.
 export function isRegisteredOnNpm(name: string): boolean {
   try {
-    execFileSync("pnpm", ["info", name, "version"], {
+    execFileSync("pnpm", ["info", name, "version", "--json"], {
       encoding: "utf8",
-      stdio: ["ignore", "ignore", "pipe"],
+      stdio: ["ignore", "pipe", "pipe"],
     });
     return true;
   } catch (error) {
-    const stderr =
-      isRecord(error) && typeof error.stderr === "string" ? error.stderr : "";
-    if (stderr.includes("E404")) {
+    const stdout =
+      isRecord(error) && typeof error.stdout === "string" ? error.stdout : "";
+    const code = errorCode(stdout);
+    if (code !== undefined && NOT_FOUND_CODES.has(code)) {
       return false;
     }
-    throw new Error(`pnpm info ${name} version failed: ${String(error)}`, {
-      cause: error,
-    });
+    throw new Error(
+      `pnpm info ${name} version failed: ${String(error)}\n${stdout}`,
+      { cause: error },
+    );
   }
 }
 
