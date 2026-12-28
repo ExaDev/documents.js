@@ -26,6 +26,7 @@ import {
 } from "./outline-text";
 import { lazyToUnicodeFaceCorrections } from "./tounicode-face-corrections";
 import { cidToGlyphId } from "./cid-to-glyph-id";
+import { coreFaceTextsOfGlyphIds } from "./core-font-glyph-orders";
 import { readCidVerticalMetrics } from "./cid-vertical-metrics";
 import {
   programDigest,
@@ -136,6 +137,46 @@ function readFontProgram(
     }
   }
   return undefined;
+}
+
+// The core face a CID-keyed CFF subset, or a face named but not embedded, numbers its glyphs after; an embedded TrueType program answers for itself, through its own name and widths.
+function lazyCidCoreFaceReader(
+  descendantDict: PdfDict | undefined,
+  descriptor: PdfDict | undefined,
+  widthMap: ReadonlyMap<number, number>,
+  glyphIdOf: ((cid: number) => number | undefined) | undefined,
+): () => ((glyphId: number) => string | undefined) | undefined {
+  let read:
+    | { readonly text: ((glyphId: number) => string | undefined) | undefined }
+    | undefined;
+  return () => {
+    read ??= { text: readCidCoreFace() };
+    return read.text;
+  };
+  function readCidCoreFace():
+    ((glyphId: number) => string | undefined) | undefined {
+    if (descendantDict === undefined || glyphIdOf === undefined) {
+      return undefined;
+    }
+    const embedsTrueType =
+      asName(dictGet(descendantDict, "Subtype")) !== "CIDFontType0" &&
+      ["FontFile2", "FontFile3", "FontFile"].some(
+        (key) =>
+          descriptor !== undefined && dictGet(descriptor, key) !== undefined,
+      );
+    const name = asName(dictGet(descendantDict, "BaseFont"));
+    if (embedsTrueType || name === undefined) {
+      return undefined;
+    }
+    const widthByGlyphId = new Map<number, number>();
+    for (const [cid, width] of widthMap) {
+      const glyphId = glyphIdOf(cid);
+      if (glyphId !== undefined) {
+        widthByGlyphId.set(glyphId, width);
+      }
+    }
+    return coreFaceTextsOfGlyphIds(name, widthByGlyphId);
+  }
 }
 
 // The embedded program, opened only if some code actually falls through to it and then remembered. A font whose /ToUnicode covers every code it shows never pays for this at all, which is where the cost is largest: an embedded face is routinely hundreds of kilobytes, and opening one means inflating the stream and parsing its tables.
@@ -684,6 +725,13 @@ function buildCompositeFont(
       ? lazyFontProgram(descriptor, baseFont, context)
       : undefined;
 
+  const coreFaceText = lazyCidCoreFaceReader(
+    descendantDict,
+    descriptor,
+    widthMap,
+    glyphIdOf,
+  );
+
   const correctionsOf = lazyToUnicodeFaceCorrections(
     baseFont,
     toUnicode,
@@ -717,7 +765,8 @@ function buildCompositeFont(
       const fromProgram =
         glyphId === undefined
           ? undefined
-          : programEncoding?.()?.glyphIdToUnicode(glyphId);
+          : (programEncoding?.()?.glyphIdToUnicode(glyphId) ??
+            coreFaceText()?.(glyphId));
       if (fromProgram !== undefined) {
         out += fromProgram;
         continue;

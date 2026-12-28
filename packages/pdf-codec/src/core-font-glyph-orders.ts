@@ -280,6 +280,32 @@ export function coreFaceTextsOfNumberedGlyphs(
       );
 }
 
+/**
+ * What a core face draws at the glyph ids of a composite font that keeps the face's own numbering and states nothing about its glyphs: a CID-keyed CFF subset converted from the face, or the face named but not embedded. Read through the face its `/BaseFont` spells under the width rule of `textsThroughFace`, so a subset that renumbered its glyphs, or another face under the name, is refused.
+ * @param fontName - The descendant font's `/BaseFont`.
+ * @param widths - The width, in thousandths of an em, that `/W` gives each glyph id.
+ * @returns The character at each glyph id, or `undefined` when the font is not taken for a core face.
+ */
+export function coreFaceTextsOfGlyphIds(
+  fontName: string,
+  widths: ReadonlyMap<number, number>,
+): ((glyphId: number) => string | undefined) | undefined {
+  const faceName = coreFaceNameOfFontName(fontName);
+  const face = faceName === undefined ? undefined : readFaces().get(faceName);
+  if (face === undefined) {
+    return undefined;
+  }
+  const texts = textsThroughFace(
+    face,
+    Array.from(widths, ([glyphId, width]) => ({
+      name: String(glyphId),
+      width,
+    })),
+    Number,
+  );
+  return texts && ((glyphId) => texts.get(String(glyphId)));
+}
+
 // A Type 3 font made by rendering a TrueType core face to bitmaps can name each glyph c followed by the glyph's id in the face (c38 is the capital C of Arial), with no /BaseFont, no font program and no /ToUnicode to say so.
 const TYPE3_NUMBERED_GLYPH_NAME = /^c(\d+)$/u;
 
