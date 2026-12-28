@@ -1,3 +1,11 @@
+## [4.14.267](https://github.com/ExaDev/documents.js/compare/document-mcp%404.14.266...document-mcp%404.14.267) (2026-12-28)
+
+
+### Dependencies
+
+- Updated documents.js to 14.12.27
+- Updated document-operations to 1.1.262
+
 ## [4.14.266](https://github.com/ExaDev/documents.js/compare/document-mcp%404.14.265...document-mcp%404.14.266) (2026-12-24)
 
 

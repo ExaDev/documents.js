@@ -1,3 +1,9 @@
+## [5.10.17](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.16...pdf-codec%405.10.17) (2026-12-28)
+
+### Bug Fixes
+
+* **pdf-codec:** read CID-keyed core-face subsets through the face's glyph order ([c395b5b](https://github.com/ExaDev/documents.js/commit/c395b5b147f0500c7688d370345061bc3c05a229)), references [ExaDev/documents.js#1861](https://github.com/ExaDev/documents.js/issues/1861)
+
 ## [5.10.16](https://github.com/ExaDev/documents.js/compare/pdf-codec%405.10.15...pdf-codec%405.10.16) (2026-12-24)
 
 ### Bug Fixes
