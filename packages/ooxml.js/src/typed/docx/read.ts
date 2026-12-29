@@ -332,6 +332,17 @@ function splitParagraphAtPageBreak(
     // The remaining case — startRun <= pageBreak.runIndex && endRun > pageBreak.runIndex — spans the split run itself and is dropped, per this function's own doc comment.
   }
 
+  // documents.js writes a pageBreak block as a paragraph containing only
+  // w:br. Keeping both empty halves would add two paragraphs on every write.
+  if (
+    runsBefore.length === 0 &&
+    runsAfter.length === 0 &&
+    constructsBefore.length === 0 &&
+    constructsAfter.length === 0
+  ) {
+    return [{ kind: "pageBreak" }];
+  }
+
   return [
     {
       ...paragraph,
