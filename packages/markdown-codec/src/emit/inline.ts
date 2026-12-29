@@ -234,22 +234,38 @@ function pickEmphasisMarker(
     : alternate;
 }
 
+// CommonMark reads a delimiter run beside white space as literal text, not as a delimiter (spec 0.31.2, "left-flanking" and "right-flanking delimiter run"), so white space and line breaks at either end of a styled stretch are written outside its markers, except at an end where the style carries on in the neighbouring run across a hyperlink boundary: there the two wraps' delimiters pair with one another over the space. A backslash before the newline is a hard break only when it is not itself an escaped backslash.
+const LEADING_SPACE_PATTERN = /^(?:\\\r?\n|<br>|\s)+/u;
+const TRAILING_SPACE_PATTERN = /(?:(?<=(?<!\\)(?:\\\\)*)\\\r?\n|<br>|\s)+$/u;
+
 function wrapForStyle(
   body: string,
   key: StyleKey,
   context: InlineEmitContext,
   precedingText: string,
+  carriesOn: { readonly before: boolean; readonly after: boolean },
 ): string {
+  const lead = carriesOn.before
+    ? ""
+    : (LEADING_SPACE_PATTERN.exec(body)?.[0] ?? "");
+  const rest = body.slice(lead.length);
+  const trail = carriesOn.after
+    ? ""
+    : (TRAILING_SPACE_PATTERN.exec(rest)?.[0] ?? "");
+  const core = rest.slice(0, rest.length - trail.length);
+  if (core === "" && body !== "") {
+    return body;
+  }
   if (key === "strike") {
-    return `~~${body}~~`;
+    return `${lead}~~${core}~~${trail}`;
   }
   const marker = pickEmphasisMarker(
-    body,
+    core,
     context.emphasisMarker,
-    precedingText,
+    `${precedingText}${lead}`,
   );
   const delimiter = key === "bold" ? marker.repeat(2) : marker;
-  return `${delimiter}${body}${delimiter}`;
+  return `${lead}${delimiter}${core}${delimiter}${trail}`;
 }
 
 // How many contiguous same-value groups splitting `runs` by `key` would produce — 1 when the key's value never changes across the whole window (constant true, or constant false), up to `runs.length` when it toggles on every run. pickSplitKey below uses this to find whichever remaining key is LEAST fragmented across the current window, which is exactly the key that should be resolved OUTERMOST at this recursion level: a key that stays constant while some other key changes underneath it (a whole quoted aside kept italic throughout, with only its middle word also bold) needs exactly one wrap around the whole window, and deciding that BEFORE the key that does vary is what keeps it as one continuous span instead of one fragment per sub-run.
@@ -285,13 +301,14 @@ function pickSplitKey(
   return best;
 }
 
-// Groups `runs` hierarchically by whichever remaining style key (see pickSplitKey) is least fragmented across the current window, rendering each group's own inner content recursively — against the still-narrower remaining key set — before wrapping it, so a style spanning a boundary another style changes at comes out as a single, properly nested wrap (`*(**foo**)*`-shaped) rather than several independently-wrapped, directly-concatenated fragments whose delimiters collide once written out. `out`, threaded into wrapForStyle as `precedingText`, is what lets pickEmphasisMarker see the immediately preceding sibling's own trailing character. `base` is the index `runs[0]` occupies in the PARAGRAPH's own run array (a slice may start anywhere), threaded so a leaf's renderLeaf can look its run up in the paragraph's run-level construct extents; each recursive slice adjusts it by its own local offset.
+// Groups `runs` hierarchically by whichever remaining style key (see pickSplitKey) is least fragmented across the current window, rendering each group's own inner content recursively — against the still-narrower remaining key set — before wrapping it, so a style spanning a boundary another style changes at comes out as a single, properly nested wrap (`*(**foo**)*`-shaped) rather than several independently-wrapped, directly-concatenated fragments whose delimiters collide once written out. `out`, threaded into wrapForStyle as `precedingText`, is what lets pickEmphasisMarker see the immediately preceding sibling's own trailing character. `paragraph` is that whole array, read for whether a style carries on past `runs`; `base` is the index `runs[0]` occupies in it (a slice may start anywhere), threaded so a leaf's renderLeaf can look its run up in the paragraph's run-level construct extents; each recursive slice adjusts it by its own local offset.
 function renderNestedStyles(
   runs: readonly ContentRun[],
   remainingKeys: readonly StyleKey[],
   context: InlineEmitContext,
   base: number,
   constructs: readonly RunConstructExtent[] | undefined,
+  paragraph: readonly ContentRun[],
 ): string {
   if (remainingKeys.length === 0) {
     return runs
@@ -319,8 +336,16 @@ function renderNestedStyles(
       context,
       base + index,
       constructs,
+      paragraph,
     );
-    out += active ? wrapForStyle(inner, key, context, out) : inner;
+    const before = paragraph[base + index - 1];
+    const after = paragraph[base + end];
+    out += active
+      ? wrapForStyle(inner, key, context, out, {
+          before: before !== undefined && styleActive(before, key),
+          after: after !== undefined && styleActive(after, key),
+        })
+      : inner;
     index = end;
   }
   return out;
@@ -422,6 +447,7 @@ export function emitRuns(
         context,
         index,
         constructs,
+        runs,
       );
       index = end;
       continue;
@@ -458,6 +484,7 @@ export function emitRuns(
         context,
         index,
         constructs,
+        runs,
       );
       out += `[${linkText}](${escapeLinkDestination(hyperlink)}${title === undefined ? "" : ` "${renderLinkTitle(title)}"`})`;
     }
