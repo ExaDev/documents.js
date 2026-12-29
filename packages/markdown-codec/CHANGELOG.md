@@ -1,3 +1,9 @@
+## [11.2.9](https://github.com/ExaDev/documents.js/compare/markdown-codec%4011.2.8...markdown-codec%4011.2.9) (2026-12-29)
+
+### Bug Fixes
+
+* **markdown-codec:** keep emphasis markers against words and tabs off paragraph starts ([850a8fe](https://github.com/ExaDev/documents.js/commit/850a8fe09813baf961e9c7013e4c4a3c137f70bd))
+
 ## [11.2.8](https://github.com/ExaDev/documents.js/compare/markdown-codec%4011.2.7...markdown-codec%4011.2.8) (2026-12-21)
 
 

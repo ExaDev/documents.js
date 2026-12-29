@@ -1,3 +1,11 @@
+## [2.18.146](https://github.com/ExaDev/documents.js/compare/web%402.18.145...web%402.18.146) (2026-12-29)
+
+
+### Dependencies
+
+- Updated markdown-codec to 11.2.9
+- Updated documents.js to 14.12.28
+
 ## [2.18.145](https://github.com/ExaDev/documents.js/compare/web%402.18.144...web%402.18.145) (2026-12-28)
 
 

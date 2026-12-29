@@ -1,3 +1,10 @@
+## [14.12.28](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.27...documents.js%4014.12.28) (2026-12-29)
+
+
+### Dependencies
+
+- Updated markdown-codec to 11.2.9
+
 ## [14.12.27](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.26...documents.js%4014.12.27) (2026-12-28)
 
 
