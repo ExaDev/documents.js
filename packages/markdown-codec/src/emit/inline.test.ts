@@ -1,8 +1,12 @@
 // Direct unit tests for the ContentRun[] -> markdown inline writer (src/emit/inline.ts). src/emit/emit.test.ts already exercises this module through whole-document emission, which is the right level for "does a paragraph come out right"; this file instead builds the exact run sequence and construct extents each individual writing rule turns on, and asserts the exact string it produces, so a rule's own boundary (which delimiter character is chosen, where a code span's padding is added, which of two overlapping title extents wins) has a test naming it rather than only being covered incidentally by some larger document's rendering.
 
-import type { ContentRun, RunConstructExtent } from "document-schema.js";
+import {
+  PAGE_SIZE_A4,
+  type ContentRun,
+  type RunConstructExtent,
+} from "document-schema.js";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_EMPHASIS_MARKER } from "../defaults/defaults";
+import { DEFAULT_EMPHASIS_MARKER, DEFAULT_MARGINS } from "../defaults/defaults";
 import {
   MarkdownDiagnosticCodes,
   NOOP_MARKDOWN_DIAGNOSTIC_SINK,
@@ -12,6 +16,7 @@ import {
   MONOSPACE_FONT_FAMILY,
 } from "../shared/style-constants";
 import { createDiagnosticCollector } from "../test-support/diagnostics";
+import { emitMarkdown } from "./emit";
 import type { InlineEmitContext } from "./inline";
 import {
   emitRuns,
@@ -505,5 +510,46 @@ describe("superscript and subscript runs", () => {
         },
       ]),
     ).toBe("<b>");
+  });
+});
+
+describe("emphasis whose run begins or ends with white space or a line break", () => {
+  // CommonMark reads a delimiter run beside white space as literal text, so the markers must sit against the words.
+  it.each([
+    ["a trailing space", "control ", "**control** next"],
+    ["a leading space", " control", " **control**next"],
+    ["a trailing line break", "control\n", "**control**\\\nnext"],
+    ["a leading line break", "\ncontrol", "\\\n**control**next"],
+    ["a trailing non-breaking space", "control ", "**control** next"],
+  ])("moves %s outside the markers", (_name, text, expected) => {
+    expect(render([{ text, bold: true }, { text: "next" }])).toBe(expected);
+  });
+
+  it("writes no markers around a run of white space alone", () => {
+    expect(
+      render([{ text: "a" }, { text: " ", bold: true }, { text: "b" }]),
+    ).toBe("a b");
+  });
+});
+
+describe("a paragraph that begins with a tab", () => {
+  it("is not written as an indented code block", () => {
+    const paragraph = {
+      kind: "paragraph" as const,
+      runs: [{ text: "\t " }, { text: "Force", bold: true }],
+    };
+    expect(
+      emitMarkdown({
+        kind: "wordprocessing",
+        metadata: {},
+        sections: [
+          {
+            pageSize: PAGE_SIZE_A4,
+            margins: DEFAULT_MARGINS,
+            blocks: [paragraph],
+          },
+        ],
+      }),
+    ).toBe("**Force**");
   });
 });

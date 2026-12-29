@@ -230,7 +230,11 @@ export function renderParagraphBody(
     }
     return renderAtxHeading(level, text);
   }
-  return emitRuns(paragraph.runs, context, paragraph.constructs);
+  // A paragraph's leading spaces and tabs carry nothing markdown can hold: up to three spaces are stripped on reparse, and four columns or more turn the paragraph into an indented code block whose markers then read as literal text.
+  return emitRuns(paragraph.runs, context, paragraph.constructs).replace(
+    /^[ \t]+/,
+    "",
+  );
 }
 
 // Applies blockquote wrapping ('> ' repeated per recovered nesting level, on every line of the body) on top of renderParagraphBody's own construct-specific rendering — see this module's own top-of-file note for exactly which styleIds this applies to, and MarkdownDiagnosticCodes.PARAGRAPH_INDENT_DROPPED for the ones it does not. A paragraph already inside a blockquote-rendered division construct does NOT re-enter here: the division's own rendering prefixes '> ' per level, and reading the indent back as depth on top of that would double-count the same fact.
