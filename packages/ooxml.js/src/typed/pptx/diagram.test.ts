@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { el, txt } from "../../xml/fragment";
-import { readDiagramResidue, readDiagramText } from "./diagram";
+import { createDiagramResidueReader, readDiagramText } from "./diagram";
 
 function txBody(...paragraphs: readonly ReturnType<typeof el>[]) {
   return el("dgm:t", {}, paragraphs);
@@ -303,15 +303,17 @@ describe("readDiagramText", () => {
   });
 });
 
-describe("readDiagramResidue", () => {
+describe("createDiagramResidueReader", () => {
   it("returns undefined when all three parts are absent", () => {
-    expect(readDiagramResidue(undefined, undefined, undefined)).toBeUndefined();
+    expect(
+      createDiagramResidueReader()(undefined, undefined, undefined),
+    ).toBeUndefined();
   });
 
   it("quarantines whichever of layout/quickStyle/colours parts actually resolved, in that order", () => {
     const layout = el("dsp:dataModel", { id: "layout" });
     const colors = el("cs:colorsDefinition", { id: "colors" });
-    const residue = readDiagramResidue(layout, undefined, colors);
+    const residue = createDiagramResidueReader()(layout, undefined, colors);
     expect(residue?.format).toBe("pptx");
     const layoutIndex = residue?.xml.indexOf("layout") ?? -1;
     const colorsIndex = residue?.xml.indexOf("colors") ?? -1;
@@ -322,8 +324,9 @@ describe("readDiagramResidue", () => {
   it("caches by the exact (layout, quickStyle, colors) triple's own identity", () => {
     const layout = el("dsp:dataModel");
     const quickStyle = el("qs:styleDefinition");
-    const first = readDiagramResidue(layout, quickStyle, undefined);
-    const second = readDiagramResidue(layout, quickStyle, undefined);
+    const read = createDiagramResidueReader();
+    const first = read(layout, quickStyle, undefined);
+    const second = read(layout, quickStyle, undefined);
     expect(second).toBe(first);
   });
 
@@ -331,8 +334,9 @@ describe("readDiagramResidue", () => {
     const layout = el("dsp:dataModel");
     const colorsA = el("cs:colorsDefinition", { id: "a" });
     const colorsB = el("cs:colorsDefinition", { id: "b" });
-    const residueA = readDiagramResidue(layout, undefined, colorsA);
-    const residueB = readDiagramResidue(layout, undefined, colorsB);
+    const read = createDiagramResidueReader();
+    const residueA = read(layout, undefined, colorsA);
+    const residueB = read(layout, undefined, colorsB);
     expect(residueA).not.toEqual(residueB);
   });
 });

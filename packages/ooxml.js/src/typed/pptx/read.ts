@@ -52,7 +52,11 @@ import {
   resolveSlideInheritance,
 } from "./inherit";
 import { readChartResidue, readChartTable } from "./chart";
-import { readDiagramResidue, readDiagramText } from "./diagram";
+import {
+  createDiagramResidueReader,
+  readDiagramText,
+  type DiagramResidueReader,
+} from "./diagram";
 import { readTable } from "./read-table";
 
 // Package -> PptxDocument. Walks PresentationML directly: document order, placeholder inheritance, and theme resolution all matter for conversion fidelity in a way a flat text/shape-list projection doesn't preserve. Ported from documents.js's src/ooxml/pptx/read.ts.
@@ -592,6 +596,7 @@ function readGraphicFrameShape(
   slideRels: ReadonlyMap<string, Relationship>,
   pkg: Package,
   parentTransform: GroupChildTransform | undefined,
+  readDiagramResidue: DiagramResidueReader,
 ): ContentShape | undefined {
   // p:graphicFrame's own transform is a direct p:xfrm child (not nested under p:spPr, unlike p:sp/p:pic) — verified against ECMA-376's CT_GraphicalObjectFrame element sequence.
   const xfrm = readXfrm(childrenWithTag(gf, "p:xfrm")[0]);
@@ -651,7 +656,7 @@ function readGraphicFrameShape(
       }
       blocks = chartTable === undefined ? [] : [chartTable];
     } else if (uri === DIAGRAM_GRAPHIC_URI) {
-      // dgm:relIds' r:dm names the data model part — the semantic graph of nodes and text. r:lo/r:qs/r:cs (layout, quick-style, colours) only decide how that graph is DRAWN, so they carry no text of their own to read into blocks; they quarantine whole as the shape's own residue instead (readDiagramResidue), rather than being silently dropped.
+      // dgm:relIds' r:dm names the data model part — the semantic graph of nodes and text. r:lo/r:qs/r:cs (layout, quick-style, colours) only decide how that graph is DRAWN, so they carry no text of their own to read into blocks; they quarantine whole as the shape's own residue instead (createDiagramResidueReader), rather than being silently dropped.
       const relIds = childrenWithTag(graphicData, "dgm:relIds")[0];
       const relPartRoot = (attrName: string): XmlElement | undefined =>
         relatedPartRoot(
@@ -720,6 +725,7 @@ function walkShapeTreeChildren(
   slideRels: ReadonlyMap<string, Relationship>,
   pkg: Package,
   sink: ShapeSink,
+  readDiagramResidue: DiagramResidueReader,
 ): void {
   const out = sink.shapes;
   for (const node of children) {
@@ -749,6 +755,7 @@ function walkShapeTreeChildren(
         slideRels,
         pkg,
         parentTransform,
+        readDiagramResidue,
       );
       if (shape !== undefined) {
         out.push(shape);
@@ -771,6 +778,7 @@ function walkShapeTreeChildren(
         slideRels,
         pkg,
         sink,
+        readDiagramResidue,
       );
     }
   }
@@ -812,6 +820,7 @@ function readSlide(
   pkg: Package,
   slidePath: string,
   size: Readonly<PageSize>,
+  readDiagramResidue: DiagramResidueReader,
 ): ContentSlide {
   const slideRoot = rootElement(pkg.parts[slidePath]);
   const context = resolveSlideInheritance(pkg, slidePath);
@@ -824,9 +833,15 @@ function readSlide(
     cSld === undefined ? undefined : childrenWithTag(cSld, "p:spTree")[0];
   const shapes: ContentShape[] = [];
   if (spTree !== undefined) {
-    walkShapeTreeChildren(spTree.children, undefined, context, slideRels, pkg, {
-      shapes,
-    });
+    walkShapeTreeChildren(
+      spTree.children,
+      undefined,
+      context,
+      slideRels,
+      pkg,
+      { shapes },
+      readDiagramResidue,
+    );
   }
   return {
     size,
@@ -841,11 +856,12 @@ export function readPptxContent(pkg: Package): PptxDocument {
     findMainPartPath(pkg) ?? CONVENTIONAL_PRESENTATION_PATH;
   const presentationRoot = rootElement(pkg.parts[presentationPath]);
   const size = readSlideSize(presentationRoot);
+  const readDiagramResidue = createDiagramResidueReader();
   const slides = readSlidePathsInOrder(
     pkg,
     presentationPath,
     presentationRoot,
-  ).map((slidePath) => readSlide(pkg, slidePath, size));
+  ).map((slidePath) => readSlide(pkg, slidePath, size, readDiagramResidue));
   slides.forEach((slide, slideIndex) => {
     slide.shapes.forEach((shape, shapeIndex) => {
       const shapePath = `slides[${slideIndex}].shapes[${shapeIndex}]`;
