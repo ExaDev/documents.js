@@ -7,7 +7,7 @@ import type { XmlElement } from "../../model/node";
 import { buildXml } from "../../xml/build";
 import { attr, childrenWithTag, textContent } from "../util";
 
-// Reads a SmartArt diagram's data model part (a dgm:dataModel root) into paragraphs of node text in diagram order. The data model is the semantic half of a SmartArt graphic (the dgm:relIds' r:dm target): a graph of points whose text lives in dgm:t text bodies, plus the parOf connections that make it a tree rooted at the type="doc" point. The layout/quickStyle/colour parts (r:lo/r:qs/r:cs) decide only how that graph is drawn — readDiagramText does not read them, but readDiagramResidue below quarantines them whole as the graphic frame's own residue rather than discarding them.
+// Reads a SmartArt diagram's data model part (a dgm:dataModel root) into paragraphs of node text in diagram order. The data model is the semantic half of a SmartArt graphic (the dgm:relIds' r:dm target): a graph of points whose text lives in dgm:t text bodies, plus the parOf connections that make it a tree rooted at the type="doc" point. The layout/quickStyle/colour parts (r:lo/r:qs/r:cs) decide only how that graph is drawn — readDiagramText does not read them, but createDiagramResidueReader below quarantines them whole as the graphic frame's own residue rather than discarding them.
 
 // A node's a:p paragraphs become ContentParagraphs with one plain-text run per a:r/a:fld (an a:br becomes a literal-newline run) — the same structure readParagraph produces for slide text, minus the placeholder inheritance cascade a diagram's private text body never participates in.
 function diagramTextParagraphs(
@@ -122,46 +122,86 @@ export function readDiagramText(dataModelRoot: XmlElement): ContentParagraph[] {
   return blocks;
 }
 
-// Quarantines the three parts readDiagramText itself does not read — layout (r:lo), quickStyle (r:qs), colours (r:cs) — as opaque residue on the diagram's own graphic-frame shape, mirroring readChartResidue's identical "whole part, own reader's contract" treatment for a chart (ExaDev/documents.js#719's residue-channel convention). Only the parts that actually resolved are concatenated, in relIds' own r:lo/r:qs/r:cs order; a diagram missing one or more (a producer that emitted only a data model) quarantines whatever it does have rather than fabricating an element for what's absent. Undefined when none resolved at all, so a diagram with no drawing-specific parts leaves the shape's own source field absent rather than an empty residue value.
-//
-// Cached by the exact (layoutRoot, quickStyleRoot, colorsRoot) triple's own object identity, nested through three WeakMaps (a shared sentinel stands in for "absent" at each level, since WeakMap keys must be objects) — mirroring readChartResidue's cache for the identical reason: multiple graphic frames can share one diagram's layout/quickStyle/colour relationship targets, and re-serialising the same parts once per frame is an O(N*M) cost a hostile document can exploit.
+// The most characters of already-used part XML that one reader repeats across shapes. Each shape's residue is its own complete string, so frames that share some parts but not all of them repeat the shared XML once per distinct combination. A part's first use is never counted, so a package whose frames share no part is unaffected at any size.
+const MAX_REPEATED_DIAGRAM_RESIDUE_CHARS = 16_777_216;
+
 const ABSENT_ROOT: XmlElement = {
   type: "element",
   tag: "",
   attributes: [],
   children: [],
 };
-const diagramResidueCache = new WeakMap<
-  XmlElement,
-  WeakMap<XmlElement, WeakMap<XmlElement, SourceResidue | undefined>>
->();
 
-export function readDiagramResidue(
+/**
+ * Quarantines the three parts readDiagramText does not read (layout r:lo, quickStyle r:qs, colours r:cs) as opaque residue for a diagram's graphic-frame shape, mirroring readChartResidue's "whole part, own reader's contract" treatment for a chart (ExaDev/documents.js#719). The parts that resolved are concatenated whole, in relIds' own order.
+ *
+ * Returns undefined when no part resolved, and when keeping a new combination would take the reader's repeated part XML past 16 Mi characters: residue is omitted whole, never truncated.
+ */
+export type DiagramResidueReader = (
   layoutRoot: XmlElement | undefined,
   quickStyleRoot: XmlElement | undefined,
   colorsRoot: XmlElement | undefined,
-): SourceResidue | undefined {
-  const key1 = layoutRoot ?? ABSENT_ROOT;
-  const key2 = quickStyleRoot ?? ABSENT_ROOT;
-  const key3 = colorsRoot ?? ABSENT_ROOT;
-  let level2 = diagramResidueCache.get(key1);
-  if (level2 === undefined) {
-    level2 = new WeakMap();
-    diagramResidueCache.set(key1, level2);
-  }
-  let level3 = level2.get(key2);
-  if (level3 === undefined) {
-    level3 = new WeakMap();
-    level2.set(key2, level3);
-  }
-  if (level3.has(key3)) {
-    return level3.get(key3);
-  }
-  const parts = [layoutRoot, quickStyleRoot, colorsRoot].filter(
-    (root): root is XmlElement => root !== undefined,
-  );
-  const residue: SourceResidue | undefined =
-    parts.length === 0 ? undefined : { format: "pptx", xml: buildXml(parts) };
-  level3.set(key3, residue);
-  return residue;
+) => SourceResidue | undefined;
+
+/** Creates the reader for one package read. It serialises each part once, returns the same residue object for the same three parts, and starts its repeat budget afresh, so reading a package twice gives the same result. */
+export function createDiagramResidueReader(): DiagramResidueReader {
+  const partXml = new Map<XmlElement, string>();
+  const usedParts = new Set<XmlElement>();
+  const residues = new Map<
+    XmlElement,
+    Map<XmlElement, Map<XmlElement, SourceResidue | undefined>>
+  >();
+  let repeatedChars = 0;
+
+  const serialise = (root: XmlElement): string => {
+    let xml = partXml.get(root);
+    if (xml === undefined) {
+      xml = buildXml([root]);
+      partXml.set(root, xml);
+    }
+    return xml;
+  };
+
+  const join = (roots: readonly XmlElement[]): SourceResidue | undefined => {
+    if (roots.length === 0) {
+      return undefined;
+    }
+    const parts = roots.map((root) => ({ root, xml: serialise(root) }));
+    const repeated = parts.reduce(
+      (sum, { root, xml }) => sum + (usedParts.has(root) ? xml.length : 0),
+      0,
+    );
+    if (repeatedChars + repeated > MAX_REPEATED_DIAGRAM_RESIDUE_CHARS) {
+      return undefined;
+    }
+    repeatedChars += repeated;
+    for (const root of roots) usedParts.add(root);
+    return { format: "pptx", xml: parts.map(({ xml }) => xml).join("") };
+  };
+
+  return (layoutRoot, quickStyleRoot, colorsRoot) => {
+    const key1 = layoutRoot ?? ABSENT_ROOT;
+    const key2 = quickStyleRoot ?? ABSENT_ROOT;
+    const key3 = colorsRoot ?? ABSENT_ROOT;
+    let level2 = residues.get(key1);
+    if (level2 === undefined) {
+      level2 = new Map();
+      residues.set(key1, level2);
+    }
+    let level3 = level2.get(key2);
+    if (level3 === undefined) {
+      level3 = new Map();
+      level2.set(key2, level3);
+    }
+    if (level3.has(key3)) {
+      return level3.get(key3);
+    }
+    const residue = join(
+      [layoutRoot, quickStyleRoot, colorsRoot].filter(
+        (root): root is XmlElement => root !== undefined,
+      ),
+    );
+    level3.set(key3, residue);
+    return residue;
+  };
 }
