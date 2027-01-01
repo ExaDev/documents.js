@@ -166,6 +166,25 @@ describe("readDocxContent: w:pBdr (direct paragraph border formatting)", () => {
 });
 
 describe("readDocxContent: a mid-run page-type w:br splits the paragraph", () => {
+  it("reads a paragraph containing only a page break as a single block", () => {
+    const paragraph = el("w:p", {}, [
+      el("w:r", {}, [el("w:br", { "w:type": "page" })]),
+    ]);
+    const doc = readDocxContent(paragraphPackage(paragraph));
+    expect(doc.sections[0]?.blocks).toMatchObject([{ kind: "pageBreak" }]);
+  });
+
+  it("keeps a real empty paragraph with a page break before it", () => {
+    const paragraph = el("w:p", {}, [
+      el("w:pPr", {}, [el("w:pageBreakBefore")]),
+    ]);
+    const doc = readDocxContent(paragraphPackage(paragraph));
+    expect(doc.sections[0]?.blocks.map((block) => block.kind)).toEqual([
+      "pageBreak",
+      "paragraph",
+    ]);
+  });
+
   it("splits a paragraph with a page break inside one run's text into [before, pageBreak, after]", () => {
     const paragraph = el("w:p", {}, [
       el("w:r", {}, [
