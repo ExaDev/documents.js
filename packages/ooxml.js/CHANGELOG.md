@@ -1,3 +1,9 @@
+## [12.2.46](https://github.com/ExaDev/documents.js/compare/ooxml.js%4012.2.45...ooxml.js%4012.2.46) (2027-01-01)
+
+### Bug Fixes
+
+* **ooxml.js:** reuse serialised SmartArt parts across frames ([d1ce21f](https://github.com/ExaDev/documents.js/commit/d1ce21f6e3717da4158b0149539ebb0e32da08cc))
+
 ## [12.2.45](https://github.com/ExaDev/documents.js/compare/ooxml.js%4012.2.44...ooxml.js%4012.2.45) (2026-12-21)
 
 

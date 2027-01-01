@@ -1,3 +1,11 @@
+## [2.18.147](https://github.com/ExaDev/documents.js/compare/web%402.18.146...web%402.18.147) (2027-01-01)
+
+
+### Dependencies
+
+- Updated ooxml.js to 12.2.46
+- Updated documents.js to 14.12.29
+
 ## [2.18.146](https://github.com/ExaDev/documents.js/compare/web%402.18.145...web%402.18.146) (2026-12-29)
 
 

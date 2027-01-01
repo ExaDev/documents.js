@@ -1,3 +1,10 @@
+## [14.12.29](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.28...documents.js%4014.12.29) (2027-01-01)
+
+
+### Dependencies
+
+- Updated ooxml.js to 12.2.46
+
 ## [14.12.28](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.27...documents.js%4014.12.28) (2026-12-29)
 
 
