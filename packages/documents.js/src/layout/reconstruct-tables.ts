@@ -38,7 +38,12 @@ import type { LayoutItem, LayoutPage, LayoutText } from "pdf-codec";
 import { stampFrame } from "./shared";
 import { flipY } from "../model/geometry";
 import { findColumnIndex } from "./lattice";
-import { detectGridLattices, findRowIndex, latticesCross } from "./lattice";
+import {
+  detectGridLattices,
+  detectSingleRowLattices,
+  findRowIndex,
+  latticesCross,
+} from "./lattice";
 import { detectRuledRowLattice } from "./ruled-rows";
 import type { GridLattice } from "./lattice";
 import { inferCellValue } from "./cell-typing";
@@ -56,6 +61,14 @@ export function recoverTables(
   }
   // Every fully ruled table first, each page carrying as many as it draws; then a table ruled only between its rows (ruled-rows.ts), read from what those leave: its strokes are not rules of a second table, and a grid lying across its area is not one either.
   const grids = detectGridLattices(page.items);
+  for (const row of detectSingleRowLattices(page.items)) {
+    if (
+      !grids.some((grid) => latticesCross(grid, row)) &&
+      holdsWrappedCells(page, row)
+    ) {
+      grids.push(row);
+    }
+  }
   const gridItems = new Set(grids.flatMap((grid) => [...grid.sourceItems]));
   const ruled = detectRuledRowLattice(
     page.items.filter((item) => !gridItems.has(item)),
@@ -72,6 +85,37 @@ export function recoverTables(
       const table = recoverTable(page, pageIndex, lattice);
       return table === undefined ? [] : [table];
     });
+}
+
+// A single-row grid is read as a table only where doing so changes the reading: three cells or more hold text, and at least one holds more than one line, which read across the page would interleave with its neighbours. A strip of one-line boxes already reads in order, and a frame with mostly empty columns is a drawing.
+const MIN_FILLED_SINGLE_ROW_CELLS = 3;
+
+function holdsWrappedCells(page: LayoutPage, lattice: GridLattice): boolean {
+  const cells = new Map<number, LayoutText[]>();
+  for (const item of page.items) {
+    if (item.kind !== "text" || item.text.trim() === "") {
+      continue;
+    }
+    const row = findRowIndex(lattice.rowBoundariesDescPt, item.yPt);
+    const column = findColumnIndex(lattice.columnBoundariesAscPt, item.xPt);
+    if (row === undefined || column === undefined) {
+      continue;
+    }
+    const cell = cells.get(column);
+    if (cell === undefined) {
+      cells.set(column, [item]);
+    } else {
+      cell.push(item);
+    }
+  }
+  return (
+    cells.size >= MIN_FILLED_SINGLE_ROW_CELLS &&
+    [...cells.values()].some((items) =>
+      items.some(
+        (item) => Math.abs(item.yPt - items[0]!.yPt) > item.sizePt / 2,
+      ),
+    )
+  );
 }
 
 // One tagged table: rows are the /TR descendants of its /Table element in document order, cells positional by their TD/TH order within the row, every cell's blocks built from exactly the text items its owning cell element claims. A /TH degrades to an ordinary cell — the content vocabulary has no header-cell spelling to state one with (the same honest narrowing radio fields took), while the structure table the reader emitted still carries the fact. Column widths are the only geometry-derived values, measured from the cells' own item extents.
