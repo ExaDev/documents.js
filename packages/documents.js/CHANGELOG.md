@@ -1,3 +1,13 @@
+## [14.12.30](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.29...documents.js%4014.12.30) (2027-01-02)
+
+### Bug Fixes
+
+* **documents.js:** read a ruled table of a single row as a table ([874dd4a](https://github.com/ExaDev/documents.js/commit/874dd4a76375f0cce5f442df694c72777aefbbbf))
+
+### Tests
+
+* **documents.js:** a ruled table of one row is read as loose lines ([3f43a67](https://github.com/ExaDev/documents.js/commit/3f43a672f1590ae9fe33b478003f1ecd07e95649))
+
 ## [14.12.29](https://github.com/ExaDev/documents.js/compare/documents.js%4014.12.28...documents.js%4014.12.29) (2027-01-01)
 
 
