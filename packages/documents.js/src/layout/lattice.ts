@@ -434,11 +434,13 @@ interface ClosedGrid {
  * A table breaking across pages leaves a row open at the page's edge: its last row at the foot of a page is closed by a rule drawn under some of its columns or none, the side borders running down to it, and its first row at the head of the next is opened the same way. Joined to the borders as one boundary (`segmentsTouchCollinearly`), that open row would otherwise leave the whole table unclosed and read as prose, every row of it. So an outer row boundary that does not span the grid is taken off, once at the top and once at the bottom, and the grid tested again; nothing else is, so a grid with a gap in a side border, or a drawing whose strokes close no rectangle, stays unclosed.
  * @param rowLines - the cluster's row boundaries, top first
  * @param columnLines - the cluster's column boundaries, left first
+ * @param minRowLines - the fewest row boundaries the grid may keep
  * @returns the boundaries of the closed grid, or undefined
  */
 function closedGrid(
   rowLines: readonly AxisLine[],
   columnLines: readonly AxisLine[],
+  minRowLines: number,
 ): ClosedGrid | undefined {
   if (columnLines.length < MIN_GRIDLINE_COUNT_PER_AXIS) {
     return undefined;
@@ -459,7 +461,7 @@ function closedGrid(
   ];
   for (const rows of candidates) {
     if (
-      rows.length >= MIN_GRIDLINE_COUNT_PER_AXIS &&
+      rows.length >= minRowLines &&
       hasClosedOuterRectangle(rows, columnLines)
     ) {
       return { rowLines: rows, columnLines };
@@ -698,7 +700,9 @@ export function horizontalRules(
 export function detectGridLattices(
   items: readonly LayoutItem[],
 ): GridLattice[] {
-  return disjointLargestFirst(latticeCandidates(items))
+  return disjointLargestFirst(
+    latticeCandidates(items, MIN_GRIDLINE_COUNT_PER_AXIS),
+  )
     .map(({ lattice }) => lattice)
     .sort((a, b) => b.rowBoundariesDescPt[0]! - a.rowBoundariesDescPt[0]!);
 }
@@ -708,20 +712,46 @@ interface LatticeCandidate {
   readonly areaPt2: number;
 }
 
+// A single row has no interior row rule, so its cells are the only evidence of a table: three of them at least, since a box with one divider is a callout or a margin rule as often as it is a table.
+const MIN_SINGLE_ROW_COLUMN_LINES = 4;
+
+/**
+ * The grids of one row and three columns or more that the page's strokes close, which `detectGridLattices` does not count as grids: a table continuing onto a page of its own is drawn this way. Strokes alone cannot tell one from a strip of boxes or a chart's frame, so a caller must check what the cells hold before reading one as a table.
+ * @param items - the page's items
+ * @returns the single-row grids, none crossing another
+ */
+export function detectSingleRowLattices(
+  items: readonly LayoutItem[],
+): GridLattice[] {
+  return disjointLargestFirst(latticeCandidates(items, 2))
+    .map(({ lattice }) => lattice)
+    .filter(
+      (lattice) =>
+        lattice.rowBoundariesDescPt.length === 2 &&
+        lattice.columnBoundariesAscPt.length >= MIN_SINGLE_ROW_COLUMN_LINES,
+    );
+}
+
 /** Every grid the page's strokes close, read as drawn and then joined through their corner joints, with the area each outlines. */
-function latticeCandidates(items: readonly LayoutItem[]): LatticeCandidate[] {
+function latticeCandidates(
+  items: readonly LayoutItem[],
+  minRowLines: number,
+): LatticeCandidate[] {
   const { segments, joints } = strokesAndJoints(items);
   // Joining strokes through the corner joints also joins a table to whatever other rules its corners touch, such as a frame around it that does not itself close; that cluster then closes no grid, and the table that closed on its own strokes would be lost. So the strokes are read both as drawn and joined, and a grid either reading closes is a candidate; `disjointLargestFirst` keeps one of two that coincide.
   return joints.length === 0
-    ? gridCandidates(segments)
+    ? gridCandidates(segments, minRowLines)
     : [
-        ...gridCandidates(segments),
-        ...gridCandidates(throughJoints(segments, joints)),
+        ...gridCandidates(segments, minRowLines),
+        ...gridCandidates(throughJoints(segments, joints), minRowLines),
       ];
 }
 
 /** Every cluster of `strokes` that closes into a grid, in the order the clusters were met, with the area each outlines. */
-function gridCandidates(strokes: readonly LineSegment[]): LatticeCandidate[] {
+function gridCandidates(
+  strokes: readonly LineSegment[],
+  minRowLines: number,
+): LatticeCandidate[] {
   const horizontal: AxisSegment[] = [];
   const vertical: AxisSegment[] = [];
   for (const seg of strokes) {
@@ -738,6 +768,7 @@ function gridCandidates(strokes: readonly LineSegment[]): LatticeCandidate[] {
     const grid = closedGrid(
       dedupeAxisLines(clusterHorizontal, true),
       dedupeAxisLines(clusterVertical, false),
+      minRowLines,
     );
     if (grid === undefined) {
       continue;
@@ -801,7 +832,9 @@ export function latticesCross(a: GridLattice, b: GridLattice): boolean {
 export function detectGridLattice(
   items: readonly LayoutItem[],
 ): GridLattice | undefined {
-  return disjointLargestFirst(latticeCandidates(items))[0]?.lattice;
+  return disjointLargestFirst(
+    latticeCandidates(items, MIN_GRIDLINE_COUNT_PER_AXIS),
+  )[0]?.lattice;
 }
 
 // Only the OUTER edge of the whole lattice gets any tolerance — generous enough to keep an item sitting just past the grid's own outermost boundary (sub-point PDF-round-trip rounding) inside it. An INTERIOR boundary gets none at all: giving one would open an ambiguous zone straddling two adjacent bands (a real, caught bug — a column narrow enough that cell-padding-scale tolerance on both sides of its own shared boundary let a neighbouring column's own text match the WRONG band first). A cell's own text sits comfortably away from its own band's far edge under ordinary conditions (near the bottom of its own row, near the left of its own column, per sheets.ts's own vertical-bottom alignment and per-cell inset), so a bare half-open partition at every interior boundary is both correct and unambiguous.
